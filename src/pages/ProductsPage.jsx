@@ -1,5 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { prefersReducedMotion } from '../utils/motion';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import DemoModal from '../components/DemoModal';
@@ -8,12 +11,55 @@ import EngineeringChallengeCTA from '../components/EngineeringChallengeCTA';
 import Button from '../components/Button';
 import { PRODUCTS } from '../data/products';
 
+gsap.registerPlugin(ScrollTrigger);
+
+const STACK_TOP = 120; // px below viewport top where cards pin (navbar is 100px)
+const STACK_STEP = 18; // px offset between stacked cards so earlier ones peek out
+
 export default function ProductsPage() {
   const navigate = useNavigate();
   const [modalOpen, setModalOpen] = useState(false);
+  const rowsRef = useRef(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
+  }, []);
+
+  // Stacking-card scroll: each row pins, the next slides over it while the
+  // one underneath scales down and dims.
+  useEffect(() => {
+    const root = rowsRef.current;
+    if (!root || prefersReducedMotion()) return undefined;
+
+    const mm = gsap.matchMedia();
+    mm.add('(min-width: 901px)', () => {
+      const cards = gsap.utils.toArray('.product-row', root);
+      const total = cards.length;
+
+      cards.forEach((card, i) => {
+        if (i === total - 1) return;
+        const next = cards[i + 1];
+        const shade = card.querySelector('.product-row-shade');
+        const depth = total - 1 - i;
+
+        gsap
+          .timeline({
+            scrollTrigger: {
+              trigger: next,
+              start: 'top bottom',
+              end: `top ${STACK_TOP + (i + 1) * STACK_STEP}px`,
+              scrub: true,
+              invalidateOnRefresh: true,
+            },
+          })
+          .to(card, { scale: 1 - Math.min(depth, 3) * 0.035, ease: 'none' }, 0)
+          .to(shade, { opacity: 0.25, ease: 'none' }, 0);
+      });
+
+      ScrollTrigger.refresh();
+    });
+
+    return () => mm.revert();
   }, []);
 
   return (
@@ -60,9 +106,14 @@ export default function ProductsPage() {
               <p>Discover solutions designed around specific business needs and operational challenges.</p>
             </div>
 
-            <div className="product-rows">
-              {PRODUCTS.map((product) => (
-                <article key={product.id} className="product-row">
+            <div className="product-rows" ref={rowsRef}>
+              {PRODUCTS.map((product, i) => (
+                <article
+                  key={product.id}
+                  className="product-row"
+                  style={{ '--stack-top': `${STACK_TOP + i * STACK_STEP}px`, zIndex: i + 1 }}
+                >
+                  <span className="product-row-shade" aria-hidden="true" />
                   <div className="product-row-copy">
                     <div className="product-number">{product.number}</div>
                     <h3>{product.title}</h3>
@@ -117,7 +168,12 @@ export default function ProductsPage() {
         .list-header .blue-accent { color:var(--primary); }
         .list-header p { margin:0 auto; max-width:560px; color:var(--body); }
         .product-rows { display:flex; flex-direction:column; gap:28px; }
-        .product-row { display:grid; grid-template-columns:1fr 1.1fr; gap:28px; border:1px solid var(--border); border-radius:28px; padding:28px; background:#fff; }
+        .product-row { position:relative; display:grid; grid-template-columns:1fr 1.1fr; gap:28px; border:1px solid var(--border); border-radius:28px; padding:28px; background:#fff; transform-origin:top center; will-change:transform; }
+        .product-row-shade { position:absolute; inset:0; border-radius:inherit; background:#0F172A; opacity:0; pointer-events:none; z-index:2; }
+        @media (min-width:901px) and (prefers-reduced-motion:no-preference){
+          .product-rows { gap:48px; padding-bottom:24px; }
+          .product-row { position:sticky; top:var(--stack-top); box-shadow:0 -10px 40px rgba(15,23,42,.06); }
+        }
         .product-number { color:var(--primary); font-weight:600; margin-bottom:10px; }
         .product-row h3 { margin:0 0 12px; font-size:32px; color:var(--heading); }
         .product-tag { display:inline-flex; align-items:center; height:28px; padding:0 10px; border-radius:999px; background:#EAF2FF; color:var(--primary); font-size:11px; font-weight:600; margin-bottom:14px; }
