@@ -94,6 +94,16 @@ export default function ProductsPage() {
               <div className="line" />
               <div><strong>10wk</strong><span>Avg. pilot to production</span></div>
             </div>
+            <div className="products-hero-media">
+              <img
+                src="/images/products/products-hero.webp"
+                alt="Data streams of binary code and business icons flowing across a dark background"
+                width={2000}
+                height={933}
+                loading="eager"
+                decoding="async"
+              />
+            </div>
           </div>
         </section>
 
@@ -162,6 +172,8 @@ export default function ProductsPage() {
         .products-stats strong { display:block; font-size:32px; color:var(--heading); margin-bottom:6px; }
         .products-stats span { font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--body); }
         .products-stats .line { width:1px; background:var(--border); }
+        .products-hero-media { margin-top:48px; border-radius:28px; overflow:hidden; background:#0B1026; aspect-ratio:2000/933; }
+        .products-hero-media img { display:block; width:100%; height:100%; object-fit:cover; }
         .products-list { padding:48px 0 40px; }
         .list-header { text-align:center; margin-bottom:40px; }
         .list-header h2 { margin:0 0 12px; font-size:40px; line-height:50px; font-weight:600; color:var(--heading); }
@@ -185,6 +197,7 @@ export default function ProductsPage() {
           .product-row{grid-template-columns:1fr;}
           .products-stats{flex-direction:column; gap:16px; border:none;}
           .products-stats .line{display:none;}
+          .products-hero-media{margin-top:32px; border-radius:20px; aspect-ratio:4/3;}
         }
       `}</style>
     </div>
