@@ -155,7 +155,8 @@ export default function ProductsPage() {
         .list-header h2 { margin:0 0 12px; font-size:40px; line-height:50px; font-weight:600; color:var(--heading); }
         .list-header .blue-accent { color:var(--primary); }
         .list-header p { margin:0 auto; max-width:560px; color:var(--body); }
-        .product-rows { display:flex; flex-direction:column; gap:40px; padding-bottom:40px; }
+        .product-rows { display:flex; flex-direction:column; gap:40px; }
+        .product-rows::after { content:""; flex:0 0 80px; } /* room for the last card to settle onto the stack */
         .product-row { position:sticky; top:calc(110px + var(--stack-index, 0) * 20px); display:grid; grid-template-columns:1fr 1.1fr; gap:28px; border:1px solid var(--border); border-radius:28px; padding:28px; background:#fff; box-shadow:0 -12px 40px -24px rgba(16,24,40,.18); transform-origin:center top; will-change:transform; }
         .product-number { color:var(--primary); font-weight:600; margin-bottom:10px; }
         .product-row h3 { margin:0 0 12px; font-size:32px; color:var(--heading); }
