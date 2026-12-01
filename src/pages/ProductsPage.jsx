@@ -1,5 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { prefersReducedMotion } from '../utils/motion';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import DemoModal from '../components/DemoModal';
@@ -11,9 +14,41 @@ import { PRODUCTS } from '../data/products';
 export default function ProductsPage() {
   const navigate = useNavigate();
   const [modalOpen, setModalOpen] = useState(false);
+  const stackRef = useRef(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
+  }, []);
+
+  // Stacking cards: each card pins under the navbar, and the cards below
+  // slide over it. As a card gets covered it scales back and dims slightly (cards stay opaque so nothing bleeds through).
+  useEffect(() => {
+    const root = stackRef.current;
+    if (!root || prefersReducedMotion()) return undefined;
+    gsap.registerPlugin(ScrollTrigger);
+
+    const ctx = gsap.context(() => {
+      const cards = gsap.utils.toArray('.product-row', root);
+      cards.forEach((card, i) => {
+        const next = cards[i + 1];
+        if (!next) return;
+        const depth = cards.length - 1 - i;
+        gsap.fromTo(card, { scale: 1, filter: 'brightness(1)' }, {
+          scale: 1 - Math.min(depth, 3) * 0.04,
+          filter: 'brightness(0.96)',
+          ease: 'none',
+          scrollTrigger: {
+            trigger: next,
+            start: 'top 85%',
+            end: 'top top+=120',
+            scrub: true,
+          },
+        });
+      });
+    }, root);
+
+    ScrollTrigger.refresh();
+    return () => ctx.revert();
   }, []);
 
   return (
@@ -60,9 +95,13 @@ export default function ProductsPage() {
               <p>Discover solutions designed around specific business needs and operational challenges.</p>
             </div>
 
-            <div className="product-rows">
-              {PRODUCTS.map((product) => (
-                <article key={product.id} className="product-row">
+            <div className="product-rows" ref={stackRef}>
+              {PRODUCTS.map((product, index) => (
+                <article
+                  key={product.id}
+                  className="product-row"
+                  style={{ '--stack-index': index, zIndex: index + 1 }}
+                >
                   <div className="product-row-copy">
                     <div className="product-number">{product.number}</div>
                     <h3>{product.title}</h3>
@@ -116,8 +155,8 @@ export default function ProductsPage() {
         .list-header h2 { margin:0 0 12px; font-size:40px; line-height:50px; font-weight:600; color:var(--heading); }
         .list-header .blue-accent { color:var(--primary); }
         .list-header p { margin:0 auto; max-width:560px; color:var(--body); }
-        .product-rows { display:flex; flex-direction:column; gap:28px; }
-        .product-row { display:grid; grid-template-columns:1fr 1.1fr; gap:28px; border:1px solid var(--border); border-radius:28px; padding:28px; background:#fff; }
+        .product-rows { display:flex; flex-direction:column; gap:40px; padding-bottom:40px; }
+        .product-row { position:sticky; top:calc(110px + var(--stack-index, 0) * 20px); display:grid; grid-template-columns:1fr 1.1fr; gap:28px; border:1px solid var(--border); border-radius:28px; padding:28px; background:#fff; box-shadow:0 -12px 40px -24px rgba(16,24,40,.18); transform-origin:center top; will-change:transform; }
         .product-number { color:var(--primary); font-weight:600; margin-bottom:10px; }
         .product-row h3 { margin:0 0 12px; font-size:32px; color:var(--heading); }
         .product-tag { display:inline-flex; align-items:center; height:28px; padding:0 10px; border-radius:999px; background:#EAF2FF; color:var(--primary); font-size:11px; font-weight:600; margin-bottom:14px; }
@@ -126,7 +165,8 @@ export default function ProductsPage() {
         .product-placeholder { font-size:24px; font-weight:600; color:var(--primary); opacity:.7; }
         @media (max-width:900px){
           .products-hero h1{font-size:34px; line-height:44px;}
-          .product-row{grid-template-columns:1fr;}
+          .product-row{grid-template-columns:1fr; top:calc(104px + var(--stack-index, 0) * 14px); padding:20px;}
+          .product-row-media{min-height:200px;}
           .products-stats{flex-direction:column; gap:16px; border:none;}
           .products-stats .line{display:none;}
         }
