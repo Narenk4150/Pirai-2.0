@@ -9,6 +9,7 @@ export const HOMEPAGE_ASSETS = {
   logo: '/images/Homepage/pirai-logo.png',
   ctaBanner: '/images/Homepage/Why%20Pirai/Footer%20CTA.png',
   ctaIllustration: '/images/Homepage/cta-illustration.png',
+  ctaFigure: '/images/Homepage/cta-figure.png',
   services: {
     'Intelligent Automation': {
       icon: `${SERVICE_ICON_DIR}/ai%20(1)%201.svg`,

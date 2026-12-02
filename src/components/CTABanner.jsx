@@ -1,10 +1,29 @@
 import React from 'react';
+import Button from './Button';
 import { HOMEPAGE_ASSETS } from '../data/homepageAssets';
 
-export default function CTABanner({ onDiscussChallenge, onExploreSolutions }) {
+/**
+ * Closing CTA banner. Text and buttons are real HTML (crisp at any pixel
+ * density, with the shared Button hover states); only the figure on the
+ * right is an image, blended into a gradient matched to the original art.
+ */
+const DEFAULT_COPY = {
+  title: 'Ready to Build the Next',
+  titleAccent: 'Intelligent Enterprise?',
+  body: "Let's discuss how we can transform your operations. Tell us a bit about your project and we'll route you to the right team within one business day.",
+};
+
+export default function CTABanner({
+  onDiscussChallenge,
+  onExploreSolutions,
+  title = DEFAULT_COPY.title,
+  titleAccent = DEFAULT_COPY.titleAccent,
+  body = DEFAULT_COPY.body,
+  className = '',
+}) {
   return (
     <section
-      className="cta-banner-section"
+      className={`cta-banner-section${className ? ` ${className}` : ''}`}
       data-reveal
       data-reveal-y="32"
       data-reveal-duration="0.7"
@@ -12,24 +31,23 @@ export default function CTABanner({ onDiscussChallenge, onExploreSolutions }) {
     >
       <div className="container">
         <div className="banner-frame">
-          <img
-            src={HOMEPAGE_ASSETS.ctaBanner}
-            alt="Ready to Build the Next Intelligent Enterprise?"
-            className="banner-full-img"
-          />
+          <img src={HOMEPAGE_ASSETS.ctaFigure} alt="" className="banner-figure" aria-hidden="true" />
 
-          <button
-            type="button"
-            className="cta-hotspot cta-hotspot-primary"
-            onClick={onDiscussChallenge}
-            aria-label="Discuss Your Challenge"
-          />
-          <button
-            type="button"
-            className="cta-hotspot cta-hotspot-secondary"
-            onClick={onExploreSolutions}
-            aria-label="Explore Solutions"
-          />
+          <div className="banner-copy">
+            <h2 className="banner-title">
+              {title}
+              <span className="banner-title-accent">{titleAccent}</span>
+            </h2>
+            <p className="banner-body">{body}</p>
+            <div className="banner-actions">
+              <Button variant="type1" size="hero" onClick={onDiscussChallenge} className="banner-btn-primary">
+                Discuss Your Challenge
+              </Button>
+              <Button variant="type2" size="hero" onClick={onExploreSolutions} className="banner-btn-secondary">
+                Explore Solutions
+              </Button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -39,64 +57,112 @@ export default function CTABanner({ onDiscussChallenge, onExploreSolutions }) {
           background: #FFFFFF;
         }
 
+        /* Enterprise Engineering reference: more air above, footer directly below. */
+        .cta-banner-section--enterprise {
+          padding: 136px 0 16px;
+        }
+
         .banner-frame {
           position: relative;
           width: 100%;
           max-width: 1200px;
+          min-height: 400px;
           margin: 0 auto;
           border-radius: 32px;
           overflow: hidden;
-          line-height: 0;
+          display: flex;
+          align-items: center;
+          /* Sampled from the original banner artwork */
+          background: linear-gradient(90deg, #CBE1FB 0%, #C6DDFB 45%, #C2DAF7 70%, #A9C8F1 100%);
         }
 
-        .banner-full-img {
-          width: 100%;
-          height: auto;
-          display: block;
-          object-fit: contain;
-        }
-
-        .cta-hotspot {
+        .banner-figure {
           position: absolute;
-          border: 0;
-          padding: 0;
-          margin: 0;
-          background: transparent;
-          cursor: pointer;
-          border-radius: 12px;
+          top: 0;
+          right: 0;
+          height: 100%;
+          width: auto;
+          max-width: none;
+          pointer-events: none;
+          user-select: none;
+          /* Fade the photo's left edge into the gradient */
+          -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%);
+          mask-image: linear-gradient(90deg, transparent 0%, #000 18%);
         }
 
-        .cta-hotspot:focus-visible {
-          outline: 2px solid #3488FF;
-          outline-offset: 3px;
+        .banner-copy {
+          position: relative;
+          z-index: 1;
+          padding: 56px 0 56px 60px;
+          max-width: 700px;
         }
 
-        /* Mapped from Footer CTA.png (1200x400) button bounds */
-        .cta-hotspot-primary {
-          left: 5%;
-          top: 66.5%;
-          width: 26.6%;
-          height: 19.75%;
+        .banner-title {
+          margin: 0 0 18px;
+          font-family: 'Poppins', sans-serif;
+          font-size: 44px;
+          line-height: 56px;
+          font-weight: 700;
+          letter-spacing: -0.01em;
+          color: #0F172A;
         }
 
-        .cta-hotspot-secondary {
-          left: 32.8%;
-          top: 66.5%;
-          width: 19.6%;
-          height: 19.75%;
+        .banner-title-accent {
+          display: block;
+          color: #3488FF;
+        }
+
+        .banner-body {
+          margin: 0 0 32px;
+          max-width: 620px;
+          font-family: 'Poppins', sans-serif;
+          font-size: 16px;
+          line-height: 24px;
+          color: #1E293B;
+        }
+
+        .banner-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 14px;
+        }
+
+        .banner-actions .banner-btn-primary {
+          min-width: 300px;
+        }
+
+        .banner-actions .banner-btn-secondary {
+          min-width: 220px;
+        }
+
+        @media (max-width: 1100px) {
+          .banner-figure {
+            opacity: 0.55;
+          }
         }
 
         @media (max-width: 900px) {
           .banner-frame {
             border-radius: 24px;
+            min-height: 0;
+          }
+          .banner-copy {
+            padding: 40px 28px;
+          }
+          .banner-title {
+            font-size: 32px;
+            line-height: 40px;
           }
         }
 
         @media (max-width: 640px) {
-          .cta-hotspot-primary,
-          .cta-hotspot-secondary {
-            /* Keep hit targets usable on small screens */
-            min-height: 44px;
+          .banner-figure {
+            opacity: 0.3;
+          }
+          .banner-actions .banner-btn-primary,
+          .banner-actions .banner-btn-secondary {
+            min-width: 0;
+            width: 100%;
           }
         }
       `}</style>
