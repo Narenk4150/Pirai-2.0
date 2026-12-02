@@ -240,7 +240,7 @@ export const SOLUTIONS = [
       titleBefore: 'Complex systems',
       titleAfter: ' can hold business growth back.',
       lead:
-        'Disconnected platforms, legacy constraints and fragile integrations make it harder to deliver reliable digital experiences.',
+        'As technology ecosystems grow, disconnected platforms and legacy constraints can make change more difficult and operations harder to manage.',
       items: [
         {
           number: '01',
@@ -273,14 +273,17 @@ export const SOLUTIONS = [
       cards: [
         {
           title: 'Business-Aligned Engineering',
+          icon: '/images/Services/Enterprise Solutions/Business-Aligned Engineering.svg',
           body: 'Start with business goals, user needs and operational requirements.',
         },
         {
           title: 'Modern Architectures',
+          icon: '/images/Services/Enterprise Solutions/Modern Architectures.svg',
           body: 'Design for maintainability, integration and future scalability.',
         },
         {
           title: 'End-to-End Partnership',
+          icon: '/images/Services/Enterprise Solutions/End-to-End Partnership.svg',
           body: 'Support the journey from engineering strategy through delivery and ongoing improvement.',
         },
       ],
@@ -290,19 +293,43 @@ export const SOLUTIONS = [
       titleBefore: 'Full-spectrum enterprise',
       titleAccent: 'engineering services.',
       lead: 'We deliver engineering services to build, integrate and modernize enterprise systems.',
+      accentFirst: true,
+      numbered: true,
+      interactive: true,
       items: [
-        'Full-Stack Development',
-        'Enterprise Application Development',
-        'API & Systems Integration',
-        'Legacy Modernization',
-        'System Architecture',
+        {
+          title: 'Full-Stack Development',
+          body: 'Build modern web and mobile applications with robust back-end services.',
+        },
+        {
+          title: 'Enterprise Application Development',
+          body: 'Develop business applications designed around enterprise workflows and operations.',
+        },
+        {
+          title: 'API & Systems Integration',
+          body: 'Connect applications and services for seamless data exchange and end-to-end operations.',
+        },
+        {
+          title: 'Legacy Modernization',
+          body: 'Evolve existing platforms while minimizing disruption and improving performance and maintainability.',
+        },
+        {
+          title: 'System Architecture',
+          body: 'Design technical foundations that support reliability, integration and future growth.',
+        },
       ],
     },
     architecture: {
       pill: 'Architecture & System Integration',
+      placement: 'after-capabilities',
       titleBefore: 'Connected systems for a stronger,',
       titleAccent: 'more agile enterprise.',
-      lead: 'Applications, data and infrastructure connected through a reliable integration layer.',
+      diagram: {
+        src: '/images/Services/Enterprise Solutions/Architecture & System Integration.svg',
+        width: 1222,
+        height: 626,
+        alt: 'Architecture diagram: user channels, the application layer, the data layer and infrastructure all connect through a central integration layer of APIs, middleware and connectors.',
+      },
       layers: [
         { title: 'User Channels', items: ['Web / Mobile', 'Internal Tools', 'Partner Systems'] },
         { title: 'Application Layer', items: ['Enterprise Apps', 'Custom Applications', 'Third-Party Systems'] },
@@ -317,13 +344,59 @@ export const SOLUTIONS = [
       titleAccent: 'enterprise impact.',
       lead: 'We follow a structured, collaborative process to take engineering projects from discovery to production.',
       steps: [
-        { number: '01', title: 'Discover', body: 'Map systems, constraints and business outcomes.' },
-        { number: '02', title: 'Architect', body: 'Define the target architecture and integration plan.' },
-        { number: '03', title: 'Build', body: 'Deliver in iterative releases with clear ownership.' },
-        { number: '04', title: 'Operate', body: 'Harden reliability, observability and handover.' },
+        { number: '01', title: 'Discover', body: 'Understand goals, users and requirements.' },
+        { number: '02', title: 'Design', body: 'Grounding models in enterprise reality.' },
+        { number: '03', title: 'Build', body: 'Develop, integrate and iterate.' },
+        { number: '04', title: 'Test', body: 'Validate quality, performance & security.' },
+        { number: '05', title: 'Deploy', body: 'Release to production safely.' },
+        { number: '06', title: 'Evolve', body: 'Optimize, support and enhance.' },
       ],
     },
-    caseStudyIds: ['hiringjet', 'insurance-claims', 'beacon'],
+    cases: {
+      pill: 'Selected work',
+      titleBefore: 'AI that works',
+      titleAccent: 'beyond the prototype.',
+      lead:
+        'A sample of engagements across regulated industries — each one designed around the team that has to run it every day.',
+      cta: 'View all case study',
+      placement: 'after-process',
+    },
+    ctaBanner: {
+      title: 'Have an engineering',
+      titleAccent: 'challenge to solve?',
+      body: 'Tell us about your systems, integration needs or modernization goals. Let\u2019s explore the right engineering approach for your business.',
+      className: 'cta-banner-section--enterprise',
+    },
+    outcomes: {
+      pill: 'Business and Technical Outcome',
+      titleBefore: 'Engineering outcomes',
+      titleAccent: 'that last.',
+      lead:
+        'Our engineering approach aims to help enterprises operate more efficiently, adapt to change and create a strong foundation for future growth.',
+      items: [
+        {
+          icon: '/images/Services/Enterprise Solutions/Operational efficiency.svg',
+          title: 'Operational efficiency',
+          body: 'Streamline workflows and reduce unnecessary system complexity.',
+        },
+        {
+          icon: '/images/Services/Enterprise Solutions/Reliable systems.svg',
+          title: 'Reliable systems',
+          body: 'Build for maintainability, quality and dependable operations.',
+        },
+        {
+          icon: '/images/Services/Enterprise Solutions/Connected operations.svg',
+          title: 'Connected operations',
+          body: 'Integrate applications and data across business processes.',
+        },
+        {
+          icon: '/images/Services/Enterprise Solutions/Adaptable platforms.svg',
+          title: 'Adaptable platforms',
+          body: 'Create a foundation that can evolve with changing business needs.',
+        },
+      ],
+    },
+    caseStudyIds: ['insurance-claims', 'urban-cooperative-banks', 'predictive-quality'],
   },
   {
     id: 'cloud-platforms',
@@ -370,18 +443,22 @@ export const SOLUTIONS = [
       cards: [
         {
           title: 'Delivery Delays',
+          icon: '/images/Services/Cloud Platforms/Delivery Delays.svg',
           body: 'Manual release processes make it difficult to maintain consistent software delivery.',
         },
         {
           title: 'Infrastructure Complexity',
+          icon: '/images/Services/Cloud Platforms/Infrastructure Complexity.svg',
           body: 'Multiple cloud environments increase the effort required to manage systems and resources.',
         },
         {
           title: 'Migration Risk',
+          icon: '/images/Services/Cloud Platforms/Migration Risk.svg',
           body: 'Critical data and applications need carefully planned transitions to maintain continuity.',
         },
         {
           title: 'Reduced Visibility',
+          icon: '/images/Services/Cloud Platforms/Reduced Visibility.svg',
           body: 'Disconnected monitoring tools make it harder to identify and investigate operational issues.',
         },
       ],
@@ -421,21 +498,50 @@ export const SOLUTIONS = [
       titleAccent: 'platform needs to evolve.',
       lead:
         'From initial cloud planning to infrastructure automation and database modernisation, Pirai supports the technology foundations behind enterprise applications.',
+      accentFirst: true,
+      numbered: true,
+      interactive: true,
       items: [
-        'Cloud Strategy & Migration',
-        'Managed & Multi-Cloud Services',
-        'DevOps & CI/CD Automation',
-        'Infrastructure as Code & Automation',
-        'Database & Data Migration',
-        'Monitoring, Backup & Disaster Recovery',
+        {
+          title: 'Cloud Strategy & Migration',
+          body: 'Cloud readiness assessment, infrastructure planning, workload migration and cloud adoption across public, private and hybrid environments.',
+        },
+        {
+          title: 'Managed & Multi-Cloud Services',
+          body: 'Cloud computing, storage, networking, security and management across cloud platforms.',
+        },
+        {
+          title: 'DevOps & CI/CD Automation',
+          body: 'Automated build, testing, integration and deployment processes to improve software delivery workflows.',
+        },
+        {
+          title: 'Infrastructure as Code & Automation',
+          body: 'Repeatable infrastructure provisioning, configuration management and deployment automation.',
+        },
+        {
+          title: 'Database & Data Migration',
+          body: 'Database assessment, schema compatibility, data replication, upgrades and migration planning across enterprise database environments.',
+        },
+        {
+          title: 'Monitoring, Backup & Disaster Recovery',
+          body: 'Infrastructure monitoring, application visibility, backup strategies, high availability and disaster recovery planning.',
+        },
       ],
     },
     architecture: {
       pill: 'Connected Platform Architecture',
+      placement: 'after-capabilities',
       titleBefore: 'One connected foundation',
       titleAccent: 'for modern enterprise operations.',
       lead:
         'Cloud infrastructure, application delivery and operational management work together to support dependable enterprise platforms.',
+      diagram: {
+        src: '/images/Services/Cloud Platforms/Connected Platform Architecture.svg',
+        width: 1072,
+        height: 537,
+        animate: 'layers',
+        alt: 'Four connected platform layers: Business Applications, Delivery & Automation, Cloud Infrastructure (AWS, Microsoft Azure, Google Cloud, hybrid) and Platform Operations.',
+      },
       layers: [
         {
           title: 'Business Applications',
@@ -451,7 +557,15 @@ export const SOLUTIONS = [
         },
       ],
     },
-    caseStudyIds: ['beacon', 'hiringjet', 'predictive-quality'],
+    cases: {
+      pill: 'Selected work',
+      titleBefore: 'AI that works',
+      titleAccent: 'beyond the prototype.',
+      lead:
+        'A sample of engagements across regulated industries — each one designed around the team that has to run it every day.',
+      cta: 'View all case study',
+    },
+    caseStudyIds: ['insurance-claims', 'urban-cooperative-banks', 'predictive-quality'],
   },
 ];
 

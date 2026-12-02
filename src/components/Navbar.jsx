@@ -269,11 +269,6 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
       ref={navRef}
       style={{
         '--nav-fade': navFade,
-        backgroundColor: `rgba(255, 255, 255, ${0.58 * navFade})`,
-        backdropFilter: navFade > 0.02 ? `blur(${18 * navFade}px) saturate(${100 + 60 * navFade}%)` : 'none',
-        WebkitBackdropFilter: navFade > 0.02 ? `blur(${18 * navFade}px) saturate(${100 + 60 * navFade}%)` : 'none',
-        borderBottomColor: `rgba(255, 255, 255, ${0.38 * navFade})`,
-        boxShadow: navFade > 0.05 ? `0 8px 28px rgba(15, 23, 42, ${0.06 * navFade})` : 'none',
       }}
     >
       <div className="container navbar-container">
@@ -281,13 +276,13 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
         {/* Logo (Left): Pirai brand mark */}
         <div className="brand-logo" onClick={() => handleLinkClick('home')}>
           <img
-            src="/images/Homepage/pirai-logo.png"
+            src="/images/Homepage/Hero%20Section/Pirai_Logo.svg"
             alt="Pirai"
             className="brand-logo-img"
           />
           {isSolutionPage && (
             <img
-              src="/images/Homepage/pirai-logo.png"
+              src="/images/Homepage/Hero%20Section/Pirai_Logo.svg"
               alt=""
               aria-hidden="true"
               className="brand-logo-img brand-logo-img-light"
@@ -544,7 +539,7 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
           left: 0;
           right: 0;
           z-index: 1000;
-          height: 100px;
+          height: 112px;
           display: flex;
           align-items: center;
         }
@@ -567,9 +562,9 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
         }
 
         .brand-logo-img {
-          height: 28px;
+          height: 32px;
           width: auto;
-          max-width: 110px;
+          max-width: 120px;
           display: block;
           object-fit: contain;
         }
@@ -604,7 +599,7 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
 
         .nav-item-wrapper {
           position: relative;
-          height: 100px;
+          height: 112px;
           display: flex;
           align-items: center;
         }
@@ -673,8 +668,8 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
           top: 100%;
           left: 0;
           right: 0;
-          height: calc(100vh - 100px);
-          min-height: calc(100vh - 100px);
+          height: calc(100vh - 112px);
+          min-height: calc(100vh - 112px);
           overflow-y: auto;
           animation: fullPageGlassSlideDown 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
           display: flex;

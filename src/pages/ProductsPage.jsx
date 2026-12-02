@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { prefersReducedMotion } from '../utils/motion';
@@ -13,47 +14,55 @@ import { PRODUCTS } from '../data/products';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const STACK_TOP = 120; // px below viewport top where cards pin (navbar is 100px)
-const STACK_STEP = 18; // px offset between stacked cards so earlier ones peek out
+const NAV_HEIGHT = 100; // fixed navbar height
+const STACK_STEP = 14; // px each incoming card settles below the previous one
 
 export default function ProductsPage() {
   const navigate = useNavigate();
   const [modalOpen, setModalOpen] = useState(false);
+  const listRef = useRef(null);
   const rowsRef = useRef(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
-  // Stacking-card scroll: each row pins, the next slides over it while the
-  // one underneath scales down and dims.
+  // Pinned stacking cards: the whole "Explore Our Products" block pins under
+  // the navbar (header stays fixed), each card slides up over the previous
+  // one, and the covered card shrinks slightly and fades out.
   useEffect(() => {
-    const root = rowsRef.current;
-    if (!root || prefersReducedMotion()) return undefined;
+    const section = listRef.current;
+    const rows = rowsRef.current;
+    if (!section || !rows || prefersReducedMotion()) return undefined;
 
     const mm = gsap.matchMedia();
     mm.add('(min-width: 901px)', () => {
-      const cards = gsap.utils.toArray('.product-row', root);
-      const total = cards.length;
+      const cards = gsap.utils.toArray('.product-row', rows);
+      if (cards.length < 2) return;
+
+      const tl = gsap.timeline({
+        defaults: { ease: 'none', duration: 1 },
+        scrollTrigger: {
+          trigger: section,
+          pin: true,
+          start: `top top+=${NAV_HEIGHT - 24}`,
+          end: () => `+=${Math.round((cards.length - 1) * window.innerHeight * 0.85)}`,
+          scrub: 0.4,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+        },
+      });
+
+      // Distance from the top of the card slot to the bottom of the pinned
+      // frame (= bottom of the viewport), so incoming cards start just out of
+      // view and rise in from the screen edge.
+      const offscreenY = () =>
+        Math.ceil(section.getBoundingClientRect().bottom - rows.getBoundingClientRect().top) + 8;
 
       cards.forEach((card, i) => {
-        if (i === total - 1) return;
-        const next = cards[i + 1];
-        const shade = card.querySelector('.product-row-shade');
-        const depth = total - 1 - i;
-
-        gsap
-          .timeline({
-            scrollTrigger: {
-              trigger: next,
-              start: 'top bottom',
-              end: `top ${STACK_TOP + (i + 1) * STACK_STEP}px`,
-              scrub: true,
-              invalidateOnRefresh: true,
-            },
-          })
-          .to(card, { scale: 1 - Math.min(depth, 3) * 0.035, ease: 'none' }, 0)
-          .to(shade, { opacity: 0.25, ease: 'none' }, 0);
+        if (i === 0) return;
+        tl.fromTo(card, { y: offscreenY }, { y: i * STACK_STEP }, i - 1)
+          .to(cards[i - 1], { scale: 0.94, opacity: 0 }, i - 1);
       });
 
       ScrollTrigger.refresh();
@@ -97,7 +106,7 @@ export default function ProductsPage() {
           </div>
         </section>
 
-        <section className="products-list">
+        <section className="products-list" ref={listRef}>
           <div className="container">
             <div className="list-header">
               <h2>
@@ -111,25 +120,23 @@ export default function ProductsPage() {
                 <article
                   key={product.id}
                   className="product-row"
-                  style={{ '--stack-top': `${STACK_TOP + i * STACK_STEP}px`, zIndex: i + 1 }}
+                  style={{ zIndex: i + 1 }}
                 >
-                  <span className="product-row-shade" aria-hidden="true" />
                   <div className="product-row-copy">
-                    <div className="product-number">{product.number}</div>
-                    <h3>{product.title}</h3>
-                    <span className="product-tag">{product.tag}</span>
-                    <p>{product.summary}</p>
-                    <Button
-                      variant="type2"
-                      size="hero"
-                      onClick={() => navigate(`/products/${product.id}`)}
-                    >
-                      View Product Details
-                    </Button>
+                    <div className="product-row-top">
+                      <div className="product-number">{product.number}</div>
+                      <h3>{product.title}</h3>
+                      <span className="product-tag">{product.tag}</span>
+                    </div>
+                    <div className="product-row-bottom">
+                      <p>{product.summary}</p>
+                      <Link className="product-link" to={`/products/${product.id}`}>
+                        View Product Details
+                        <ArrowRight size={18} strokeWidth={2} aria-hidden="true" />
+                      </Link>
+                    </div>
                   </div>
-                  <div className="product-row-media">
-                    <div className="product-placeholder">{product.title}</div>
-                  </div>
+                  <div className="product-row-media" aria-hidden="true" />
                 </article>
               ))}
             </div>
@@ -168,21 +175,30 @@ export default function ProductsPage() {
         .list-header .blue-accent { color:var(--primary); }
         .list-header p { margin:0 auto; max-width:560px; color:var(--body); }
         .product-rows { display:flex; flex-direction:column; gap:28px; }
-        .product-row { position:relative; display:grid; grid-template-columns:1fr 1.1fr; gap:28px; border:1px solid var(--border); border-radius:28px; padding:28px; background:#fff; transform-origin:top center; will-change:transform; }
-        .product-row-shade { position:absolute; inset:0; border-radius:inherit; background:#0F172A; opacity:0; pointer-events:none; z-index:2; }
+        .product-row { position:relative; display:grid; grid-template-columns:minmax(0, 1.25fr) minmax(0, 1fr); gap:40px; min-height:384px; box-sizing:border-box; border:4px solid #EEF0F4; border-radius:36px; padding:16px 16px 16px 40px; background:#fff; transform-origin:top center; will-change:transform; }
         @media (min-width:901px) and (prefers-reduced-motion:no-preference){
-          .product-rows { gap:48px; padding-bottom:24px; }
-          .product-row { position:sticky; top:var(--stack-top); box-shadow:0 -10px 40px rgba(15,23,42,.06); }
+          /* All cards share one grid cell; GSAP slides each in over the last. */
+          /* Pinned frame fills the viewport below the navbar so the clip edge
+             is the bottom of the screen — cards rise in from there. */
+          .products-list { overflow:hidden; box-sizing:border-box; min-height:calc(100vh - ${NAV_HEIGHT - 24}px); min-height:calc(100svh - ${NAV_HEIGHT - 24}px); }
+          .product-rows { display:grid; gap:0; padding-bottom:${(PRODUCTS.length - 1) * STACK_STEP}px; }
+          .product-row { grid-area:1 / 1; box-shadow:0 -10px 40px rgba(15,23,42,.06); }
         }
-        .product-number { color:var(--primary); font-weight:600; margin-bottom:10px; }
-        .product-row h3 { margin:0 0 12px; font-size:32px; color:var(--heading); }
-        .product-tag { display:inline-flex; align-items:center; height:28px; padding:0 10px; border-radius:999px; background:#EAF2FF; color:var(--primary); font-size:11px; font-weight:600; margin-bottom:14px; }
-        .product-row-copy p { margin:0 0 24px; color:var(--body); font-size:15px; line-height:24px; max-width:460px; }
-        .product-row-media { border-radius:20px; overflow:hidden; background:#EEF0F4; min-height:280px; display:flex; align-items:center; justify-content:center; }
-        .product-placeholder { font-size:24px; font-weight:600; color:var(--primary); opacity:.7; }
+        .product-row-copy { display:flex; flex-direction:column; justify-content:space-between; gap:32px; padding:22px 0 26px; min-width:0; }
+        .product-number { color:var(--primary); font-size:18px; line-height:24px; font-style:italic; font-weight:500; margin:0 0 10px 4px; }
+        .product-row h3 { margin:0 0 16px; font-size:34px; line-height:44px; font-weight:500; letter-spacing:-0.01em; color:var(--heading); }
+        .product-tag { display:inline-flex; align-items:center; height:24px; padding:0 8px; border-radius:999px; background:#EAF2FF; color:var(--primary); font-size:12px; font-weight:500; letter-spacing:.01em; text-transform:uppercase; }
+        .product-row-bottom p { margin:0 0 18px; color:#94A3B8; font-size:15px; line-height:21px; max-width:420px; }
+        .product-link { display:inline-flex; align-items:center; gap:16px; color:var(--primary); font-size:16px; line-height:22px; font-weight:500; text-decoration:none; }
+        .product-link svg { transition:transform .2s ease; }
+        .product-link:hover svg, .product-link:focus-visible svg { transform:translateX(4px); }
+        .product-row-media { border-radius:24px; background:#EEF0F4; min-height:280px; }
         @media (max-width:900px){
           .products-hero h1{font-size:34px; line-height:44px;}
-          .product-row{grid-template-columns:1fr;}
+          .product-row{grid-template-columns:1fr; padding:16px; min-height:0; border-radius:28px;}
+          .product-row-copy{padding:12px 8px 8px;}
+          .product-row-media{min-height:220px;}
+          .product-row h3{font-size:28px; line-height:36px;}
           .products-stats{flex-direction:column; gap:16px; border:none;}
           .products-stats .line{display:none;}
         }

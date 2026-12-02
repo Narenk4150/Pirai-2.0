@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowUpRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Button from '../Button';
@@ -371,23 +371,37 @@ function ArchitectureDiagram({
           if (node) gsap.set(node, { scale: 0, autoAlpha: 0 });
         });
 
-        // Enough scroll runway per stage while pinned, then release
-        const scrollPerStage = () =>
-          Math.max(780, Math.round(window.innerHeight * 1.05));
+        // Desktop: hold the scene (heading + diagram) under the navbar until
+        // every plate and callout has revealed, then release to the next
+        // section. The runway is kept short (~0.4vh per stage) so the pin
+        // doesn't open a large blank stretch; the earlier 1.05vh-per-stage
+        // pin reserved ~6.5k px of spacer.
+        const scrollPerStage = () => Math.max(320, Math.round(window.innerHeight * 0.4));
+        const pinTrigger = desktop
+          ? ScrollTrigger.create({
+              id: 'arch-stack-pin',
+              trigger: scene,
+              pin,
+              pinSpacing: true,
+              anticipatePin: 1,
+              start: 'top top+=112',
+              end: () => `+=${scrollPerStage() * ARCH_STAGE_COUNT}`,
+              invalidateOnRefresh: true,
+            })
+          : null;
 
+        // The reveal begins as the scene scrolls in (so the stage isn't empty
+        // when it locks) and finishes exactly when the pin releases.
         const tl = gsap.timeline({
           defaults: { ease: 'none' },
           scrollTrigger: {
             id: 'arch-stack-scrub',
             trigger: scene,
-            pin: desktop ? pin : false,
-            pinSpacing: desktop,
-            anticipatePin: desktop ? 1 : 0,
-            scrub: desktop ? 0.7 : 0.45,
-            start: desktop ? 'top top+=88' : 'top 80%',
+            scrub: desktop ? 0.6 : 0.45,
+            start: desktop ? 'top 60%' : 'top 80%',
             end: () =>
               desktop
-                ? `+=${scrollPerStage() * ARCH_STAGE_COUNT}`
+                ? pinTrigger.end
                 : `+=${Math.max(2000, Math.round(window.innerHeight * 2.8))}`,
             invalidateOnRefresh: true,
           },
@@ -485,6 +499,7 @@ function ArchitectureDiagram({
         return () => {
           tl.scrollTrigger?.kill();
           tl.kill();
+          pinTrigger?.kill();
         };
       }
     );
@@ -555,6 +570,306 @@ function CapCheckIcon() {
   );
 }
 
+/**
+ * Build-up for a layered-stack architecture SVG (diamond plates on the left,
+ * a dotted connector + node, and a bordered layer card on the right).
+ *
+ * The exported SVG is flat, but each layer's parts are contiguous in the
+ * file: the card (starting with its border <rect>), then the plate, the
+ * dotted connector (#CCCCCC) and the node circles. Layers are listed bottom
+ * plate first. We wrap each run in a <g> (in place, so paint order is
+ * unchanged) and animate the groups:
+ *   1. plates drop onto the stack, foundation first;
+ *   2. each connector draws out to its node, which pops in;
+ *   3. the matching card slides in from the right.
+ * Afterwards the nodes breathe, and hovering a card lifts its plate.
+ * Returns a cleanup function.
+ */
+function animateLayerStack(host, svg) {
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  // Undo any wrapping from a previous run (effects can run twice in dev).
+  svg.querySelectorAll(':scope > g[class^="arch-layer-"]').forEach((g) => {
+    while (g.firstChild) g.parentNode.insertBefore(g.firstChild, g);
+    g.remove();
+  });
+
+  const parts = Array.from(svg.children).filter((el) => el.tagName.toLowerCase() !== 'defs');
+
+  // Split into layers: a new layer starts at every card border <rect>.
+  const layers = [];
+  parts.forEach((el) => {
+    if (el.tagName.toLowerCase() === 'rect' || !layers.length) layers.push([]);
+    layers[layers.length - 1].push(el);
+  });
+
+  const wrap = (els, className) => {
+    if (!els.length) return null;
+    const g = document.createElementNS(SVG_NS, 'g');
+    g.setAttribute('class', className);
+    els[0].parentNode.insertBefore(g, els[0]);
+    els.forEach((el) => g.appendChild(el));
+    return g;
+  };
+
+  const built = layers.map((els) => {
+    // The card ends where the left-hand artwork (plate) begins.
+    const plateStart = els.findIndex((el, i) => i > 0 && el.getBBox().x < 425);
+    const cardEls = plateStart === -1 ? els : els.slice(0, plateStart);
+    const rest = plateStart === -1 ? [] : els.slice(plateStart);
+    const lineIndex = rest.findIndex((el) => (el.getAttribute('fill') || '').toUpperCase() === '#CCCCCC');
+    const plateEls = lineIndex === -1 ? rest : rest.slice(0, lineIndex);
+    const lineEls = lineIndex === -1 ? [] : [rest[lineIndex]];
+    const nodeEls = lineIndex === -1 ? [] : rest.slice(lineIndex + 1);
+
+    // Give the card a white fill so its whole area responds to hover.
+    const border = cardEls[0];
+    if (border && border.tagName.toLowerCase() === 'rect') border.setAttribute('fill', '#FFFFFF');
+
+    return {
+      card: wrap(cardEls, 'arch-layer-card'),
+      plate: wrap(plateEls, 'arch-layer-plate'),
+      line: wrap(lineEls, 'arch-layer-line'),
+      node: wrap(nodeEls, 'arch-layer-node'),
+      border,
+    };
+  });
+
+  host.classList.add('is-layered');
+
+  if (prefersReducedMotion()) {
+    host.classList.add('is-ready');
+    return undefined;
+  }
+
+  // Document order is bottom layer first — exactly the build order we want.
+  const cleanups = [];
+  let pulse = null;
+  const ctx = gsap.context(() => {
+    const all = built.flatMap((l) => [l.card, l.plate, l.line, l.node]).filter(Boolean);
+    gsap.set(all, { transformOrigin: '50% 50%' });
+    built.forEach((l) => l.line && gsap.set(l.line, { transformOrigin: '0% 50%' }));
+
+    const tl = gsap.timeline({
+      paused: true,
+      defaults: { ease: 'power3.out' },
+      onComplete: () => {
+        host.classList.add('is-ready');
+        const nodes = built.map((l) => l.node).filter(Boolean);
+        pulse = gsap.to(nodes, {
+          scale: 1.18,
+          duration: 1.2,
+          ease: 'sine.inOut',
+          repeat: -1,
+          yoyo: true,
+          stagger: { each: 0.3 },
+        });
+      },
+    });
+
+    built.forEach((l, i) => {
+      const at = i * 0.32;
+      if (l.plate) tl.from(l.plate, { autoAlpha: 0, y: -60, duration: 0.7, ease: 'power3.out' }, at);
+      if (l.line) tl.from(l.line, { scaleX: 0, duration: 0.45, ease: 'power2.inOut' }, at + 0.35);
+      if (l.node) tl.from(l.node, { autoAlpha: 0, scale: 0, duration: 0.4, ease: 'back.out(2.4)' }, at + 0.7);
+      if (l.card) tl.from(l.card, { autoAlpha: 0, x: 48, duration: 0.6 }, at + 0.55);
+    });
+
+    const st = ScrollTrigger.create({
+      trigger: host,
+      start: 'top 75%',
+      once: true,
+      onEnter: () => tl.play(),
+    });
+    if (st.progress > 0 || host.getBoundingClientRect().bottom < 0) tl.play();
+
+    // Hover a card: lift its plate and highlight the card border.
+    built.forEach((l) => {
+      if (!l.card) return;
+      const enter = () => {
+        if (!host.classList.contains('is-ready')) return;
+        if (l.plate) gsap.to(l.plate, { y: -10, duration: 0.4, ease: 'power3.out', overwrite: 'auto' });
+        if (l.border) gsap.to(l.border, { attr: { stroke: '#9EC5FF' }, duration: 0.3 });
+      };
+      const leave = () => {
+        if (l.plate) gsap.to(l.plate, { y: 0, duration: 0.45, ease: 'power3.out', overwrite: 'auto' });
+        if (l.border) gsap.to(l.border, { attr: { stroke: '#E2E8F0' }, duration: 0.3 });
+      };
+      l.card.addEventListener('mouseenter', enter);
+      l.card.addEventListener('mouseleave', leave);
+      cleanups.push(() => {
+        l.card.removeEventListener('mouseenter', enter);
+        l.card.removeEventListener('mouseleave', leave);
+      });
+    });
+  }, host);
+
+  return () => {
+    pulse?.kill();
+    cleanups.forEach((fn) => fn());
+    ctx.revert();
+  };
+}
+
+/**
+ * Architecture diagram from a designer-supplied SVG. The file is inlined so
+ * its parts can be animated: the integration hub appears first, links grow
+ * out of it, the four layer cards slide in from their own side, then the
+ * dashed loops and connector nodes follow (nodes keep a gentle pulse).
+ * Falls back to a plain <img> until the markup loads, or if it can't.
+ */
+function ArchitectureFigure({ diagram }) {
+  const hostRef = useRef(null);
+  const [markup, setMarkup] = useState('');
+
+  useEffect(() => {
+    let alive = true;
+    fetch(encodeURI(diagram.src))
+      .then((res) => (res.ok ? res.text() : ''))
+      .then((text) => {
+        if (alive && text.includes('<svg')) setMarkup(text);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [diagram.src]);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!markup || !host) return undefined;
+    // Inject once, outside React's reconciliation, so parent re-renders
+    // never replace the SVG (and drop the animation hooks on its parts).
+    if (!host.querySelector('svg')) host.innerHTML = markup;
+    const svg = host.querySelector('svg');
+    if (!svg) return undefined;
+
+    svg.removeAttribute('width');
+    svg.removeAttribute('height');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', diagram.alt);
+
+    // Layered-stack diagrams (Cloud & Platform) get their own build-up.
+    if (diagram.animate === 'layers') {
+      return animateLayerStack(host, svg);
+    }
+
+    if (prefersReducedMotion()) {
+      host.classList.add('is-ready');
+      return undefined;
+    }
+
+    // Classify the top-level parts of the exported SVG.
+    const parts = Array.from(svg.children).filter((el) => el.tagName.toLowerCase() !== 'defs');
+    const groups = parts.filter((el) => el.tagName.toLowerCase() === 'g');
+    const nodes = parts.filter((el) => el.tagName.toLowerCase() === 'circle');
+    const paths = parts.filter((el) => el.tagName.toLowerCase() === 'path');
+    const loops = paths.filter((el) => (el.getAttribute('d') || '').length > 1000);
+    const links = paths.filter((el) => (el.getAttribute('d') || '').length <= 1000);
+
+    const vb = svg.viewBox.baseVal;
+    const cx = vb.width / 2;
+    const cy = vb.height / 2;
+    const centreOf = (el) => {
+      const b = el.getBBox();
+      return { x: b.x + b.width / 2 - cx, y: b.y + b.height / 2 - cy };
+    };
+    const byDistance = [...groups].sort((a, b) => {
+      const ca = centreOf(a);
+      const cb = centreOf(b);
+      return Math.hypot(ca.x, ca.y) - Math.hypot(cb.x, cb.y);
+    });
+    const hub = byDistance[0];
+    const cards = byDistance.slice(1);
+
+    groups.forEach((g) => g.classList.add('arch-card'));
+    nodes.forEach((n) => n.classList.add('arch-node'));
+
+    if (prefersReducedMotion()) {
+      host.classList.add('is-ready');
+      return undefined;
+    }
+
+    let pulse = null;
+    const ctx = gsap.context(() => {
+      // GSAP resolves SVG transform origins itself (relative to each bbox).
+      gsap.set([hub, ...cards, ...links, ...loops, ...nodes], { transformOrigin: '50% 50%' });
+
+      const offsetFor = (el) => {
+        const c = centreOf(el);
+        const len = Math.hypot(c.x, c.y) || 1;
+        return { x: (c.x / len) * 48, y: (c.y / len) * 48 };
+      };
+
+      const tl = gsap.timeline({
+        paused: true,
+        defaults: { ease: 'power3.out' },
+        onComplete: () => {
+          gsap.set([hub, ...cards], { clearProps: 'transform' });
+          host.classList.add('is-ready');
+          pulse = gsap.to(nodes, {
+            scale: 1.35,
+            duration: 1.1,
+            ease: 'sine.inOut',
+            repeat: -1,
+            yoyo: true,
+            stagger: { each: 0.18, from: 'random' },
+          });
+        },
+      });
+
+      tl.from(hub, { autoAlpha: 0, scale: 0.88, duration: 0.6 })
+        .from(links, { autoAlpha: 0, scale: 0.2, duration: 0.35, stagger: 0.06 }, '-=0.2')
+        .from(
+          cards,
+          {
+            autoAlpha: 0,
+            x: (i, el) => offsetFor(el).x,
+            y: (i, el) => offsetFor(el).y,
+            duration: 0.7,
+            stagger: 0.12,
+          },
+          '-=0.15',
+        )
+        .from(loops, { autoAlpha: 0, duration: 0.6, stagger: 0.08 }, '-=0.45')
+        .from(nodes, { autoAlpha: 0, scale: 0, duration: 0.4, stagger: 0.05, ease: 'back.out(2.2)' }, '-=0.35');
+
+      const st = ScrollTrigger.create({
+        trigger: host,
+        start: 'top 78%',
+        once: true,
+        onEnter: () => tl.play(),
+      });
+      // Markup can arrive after the reader has already scrolled past.
+      if (st.progress > 0 || host.getBoundingClientRect().bottom < 0) tl.play();
+    }, host);
+
+    return () => {
+      pulse?.kill();
+      ctx.revert();
+    };
+  }, [markup, diagram.alt]);
+
+  if (!markup) {
+    return (
+      <div className="sol-arch-figure">
+        <img
+          src={diagram.src}
+          alt={diagram.alt}
+          width={diagram.width}
+          height={diagram.height}
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+    );
+  }
+
+  // Children are injected in the effect above (static, first-party SVG from
+  // /public, no scripts); React renders this element empty and leaves it be.
+  return <div ref={hostRef} className="sol-arch-figure" />;
+}
+
 export default function SolutionDetail({
   solution,
   onDiscussChallenge,
@@ -565,6 +880,171 @@ export default function SolutionDetail({
   const studies = (solution.caseStudyIds || [])
     .map((id) => getCaseStudyById(id))
     .filter(Boolean);
+
+  // Case studies normally sit mid-page; a solution can move them to the end.
+  const casesAfterProcess = solution.cases?.placement === 'after-process';
+  const casesSection = studies.length > 0 ? (
+    <section className="sol-cases">
+      <div className="container">
+        {solution.cases && (
+          <div className="sol-cases-header" data-reveal data-reveal-y="24">
+            <div className="sol-cases-heading">
+              {solution.cases.pill ? (
+                <div className="eyetray-badge">
+                  <span className="dot" />
+                  <span>{solution.cases.pill}</span>
+                </div>
+              ) : null}
+              <h2 className="sol-cases-title">
+                {solution.cases.titleBefore}{' '}
+                <span className="blue-accent">{solution.cases.titleAccent}</span>
+              </h2>
+              {solution.cases.lead ? (
+                <p className="sol-cases-lead">{solution.cases.lead}</p>
+              ) : null}
+            </div>
+            <div className="sol-cases-header-action">
+              <Button
+                variant="type2"
+                size="hero"
+                onClick={() => navigate('/case-studies')}
+              >
+                {solution.cases.cta || 'View all case study'}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {(() => {
+          const featured = studies[0];
+          const rest = studies.slice(1);
+          const useMirrored = rest.length >= 3;
+          const mirrored = useMirrored ? rest[0] : null;
+          const gridItems = useMirrored ? rest.slice(1) : rest;
+
+          const renderMeta = (study, logoClass = 'client-logo-dark') => (
+            <div className="sol-case-top-meta">
+              <span className={logoClass}>{study.client || 'LOGO'}</span>
+              <span className="sol-case-category">
+                {study.metaLabel || `${study.industry} • ${study.capability}`}
+              </span>
+            </div>
+          );
+
+          const renderTags = (study) => (
+            <div className="sol-case-tags">
+              {(study.tags || []).slice(0, 2).map((tag) => (
+                <span key={tag}>{tag}</span>
+              ))}
+            </div>
+          );
+
+          const renderCta = (study) => (
+            <div className="sol-case-btn-wrap">
+              <Button
+                variant="type2"
+                size="hero"
+                className="sol-case-btn"
+                onClick={() => navigate(`/case-studies/${study.id}`)}
+              >
+                View Case Study
+              </Button>
+            </div>
+          );
+
+          return (
+            <div className="sol-cases-shell">
+              <div
+                className="sol-cases-stack"
+                data-reveal-stagger="0.1"
+                data-reveal-y="28"
+                data-reveal-duration="0.55"
+              >
+                {featured ? (
+                  <article
+                    className="sol-case-row sol-case-row-featured"
+                    data-reveal-child
+                  >
+                    <div className="sol-case-content">
+                      {renderMeta(featured, 'client-logo-blue')}
+                      <h3>{featured.cardTitle || featured.title}</h3>
+                      {featured.summary ? <p>{featured.summary}</p> : null}
+                      {renderTags(featured)}
+                      {renderCta(featured)}
+                    </div>
+                    <div className="sol-case-media-panel">
+                      {featured.image ? (
+                        <img
+                          src={featured.image}
+                          alt={featured.client || featured.title}
+                        />
+                      ) : (
+                        <div className="sol-case-placeholder">{featured.client}</div>
+                      )}
+                    </div>
+                  </article>
+                ) : null}
+
+                {mirrored ? (
+                  <article
+                    className="sol-case-row sol-case-row-mirrored"
+                    data-reveal-child
+                  >
+                    <div className="sol-case-media-panel">
+                      {mirrored.image ? (
+                        <img
+                          src={mirrored.image}
+                          alt={mirrored.client || mirrored.title}
+                        />
+                      ) : (
+                        <div className="sol-case-placeholder">{mirrored.client}</div>
+                      )}
+                    </div>
+                    <div className="sol-case-content">
+                      {renderMeta(mirrored)}
+                      <h3>{mirrored.cardTitle || mirrored.title}</h3>
+                      {mirrored.summary ? <p>{mirrored.summary}</p> : null}
+                      {renderTags(mirrored)}
+                      {renderCta(mirrored)}
+                    </div>
+                  </article>
+                ) : null}
+
+                {gridItems.length > 0 ? (
+                  <div className="sol-cases-half-grid">
+                    {gridItems.map((study) => (
+                      <article
+                        key={study.id}
+                        className="sol-case-row sol-case-vertical"
+                        data-reveal-child
+                      >
+                        <div className="sol-case-media-panel sol-case-media-top">
+                          {study.image ? (
+                            <img
+                              src={study.image}
+                              alt={study.client || study.title}
+                            />
+                          ) : (
+                            <div className="sol-case-placeholder">{study.client}</div>
+                          )}
+                        </div>
+                        <div className="sol-case-vertical-body">
+                          {renderMeta(study)}
+                          <h3>{study.cardTitle || study.title}</h3>
+                          {renderTags(study)}
+                          {renderCta(study)}
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          );
+        })()}
+      </div>
+    </section>
+  ) : null;
 
   const primaryCta = solution.primaryCta || 'Discuss Your Challenge';
   const secondaryCta = solution.secondaryCta || 'Explore Capabilities';
@@ -580,8 +1060,58 @@ export default function SolutionDetail({
     if (onExploreCapabilities) onExploreCapabilities();
   };
 
+  // Architecture normally follows the case studies; a solution can opt to
+  // show it straight after the capabilities list instead.
+  const archAfterCapabilities = solution.architecture?.placement === 'after-capabilities';
+  const architectureSection = solution.architecture ? (
+    <section className={`sol-architecture${solution.architecture.diagram ? ' has-diagram' : ''}`}>
+      <div className="container">
+        <div className="sol-architecture-header" data-reveal data-reveal-y="24">
+          {solution.architecture.pill ? (
+            <div className="section-pill">
+              <span className="dot" />
+              <span>{solution.architecture.pill}</span>
+            </div>
+          ) : null}
+          <h2>
+            <span className="sol-arch-title-line">{solution.architecture.titleBefore}</span>
+            <span className="blue-accent">{solution.architecture.titleAccent}</span>
+          </h2>
+          {solution.architecture.lead ? (
+            <p className="sol-lead">{solution.architecture.lead}</p>
+          ) : null}
+        </div>
+        {solution.architecture.diagram ? (
+          <ArchitectureFigure diagram={solution.architecture.diagram} />
+        ) : null}
+        <div
+          className="sol-layers"
+          data-reveal-stagger="0.08"
+          data-reveal-y="28"
+          data-reveal-duration="0.55"
+        >
+          {solution.architecture.layers.map((layer) => (
+            <article className="sol-layer-card" key={layer.title} data-reveal-child>
+              {layer.icon ? (
+                <img className="sol-layer-icon" src={layer.icon} alt="" width={40} height={40} />
+              ) : (
+                <div className="icon-dot" />
+              )}
+              <h3>{layer.title}</h3>
+              <ul>
+                {layer.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  ) : null;
+
   return (
-    <div className="solution-detail">
+    <div className="solution-detail" data-solution={solution.id}>
       <section className="sol-hero">
         <div className="sol-hero-inner">
           <div className="section-pill light">
@@ -730,7 +1260,11 @@ export default function SolutionDetail({
             <div className="sol-why-grid">
               {solution.whyMatters.cards.map((card) => (
                 <article key={card.title} className="sol-why-card">
-                  <div className="icon-dot" />
+                  {card.icon ? (
+                    <img className="sol-why-icon" src={card.icon} alt="" aria-hidden="true" />
+                  ) : (
+                    <div className="icon-dot" />
+                  )}
                   <h3>{card.title}</h3>
                   <p>{card.body}</p>
                 </article>
@@ -812,16 +1346,23 @@ export default function SolutionDetail({
       )}
 
       {solution.approach && (
-        <section className="sol-approach">
+        <section className={`sol-approach${solution.approach.cards ? ' has-cards' : ''}`}>
           <div className="container">
             <div className="section-pill">
               <span className="dot" />
               <span>{solution.approach.pill}</span>
             </div>
-            <h2 className={solution.approach.steps ? 'center' : ''}>
-              <span className="blue-accent">{solution.approach.titleBefore}</span>{' '}
-              {solution.approach.titleAccent}
-            </h2>
+            {solution.approach.steps ? (
+              <h2 className="center">
+                {solution.approach.titleBefore}{' '}
+                <span className="blue-accent">{solution.approach.titleAccent}</span>
+              </h2>
+            ) : (
+              <h2>
+                <span className="blue-accent">{solution.approach.titleBefore}</span>{' '}
+                {solution.approach.titleAccent}
+              </h2>
+            )}
             <p className={`sol-lead ${solution.approach.steps ? 'center' : ''}`}>
               {solution.approach.lead}
             </p>
@@ -829,9 +1370,15 @@ export default function SolutionDetail({
               <div className="sol-approach-cards">
                 {solution.approach.cards.map((card) => (
                   <article key={card.title}>
-                    <div className="icon-dot" />
-                    <h3>{card.title}</h3>
-                    <p>{card.body}</p>
+                    {card.icon ? (
+                      <img className="sol-approach-icon" src={card.icon} alt="" width={80} height={80} />
+                    ) : (
+                      <div className="icon-dot" />
+                    )}
+                    <div className="sol-approach-copy">
+                      <h3>{card.title}</h3>
+                      <p>{card.body}</p>
+                    </div>
                   </article>
                 ))}
               </div>
@@ -863,7 +1410,7 @@ export default function SolutionDetail({
                   <span>{solution.capabilities.pill}</span>
                 </div>
               ) : null}
-              <h2>
+              <h2 className={solution.capabilities.accentFirst ? 'is-accent-first' : undefined}>
                 <span className="sol-cap-title-line">{solution.capabilities.titleBefore}</span>
                 <span className="blue-accent">{solution.capabilities.titleAccent}</span>
               </h2>
@@ -935,7 +1482,7 @@ export default function SolutionDetail({
                       <strong className="sol-cap-name">{title}</strong>
                       <p className="sol-cap-desc">{body}</p>
                       <span className="sol-cap-arrow" aria-hidden="true">
-                        <ArrowUpRight size={18} strokeWidth={2} />
+                        <ChevronRight size={20} strokeWidth={2} />
                       </span>
                     </div>
                   );
@@ -945,6 +1492,8 @@ export default function SolutionDetail({
           </div>
         </section>
       )}
+
+      {solution.architecture && archAfterCapabilities && architectureSection}
 
       {solution.showcase && (
         <section className="sol-showcase" id="architecture">
@@ -985,212 +1534,9 @@ export default function SolutionDetail({
         </section>
       )}
 
-      {studies.length > 0 && (
-        <section className="sol-cases">
-          <div className="container">
-            {solution.cases && (
-              <div className="sol-cases-header" data-reveal data-reveal-y="24">
-                <div className="sol-cases-heading">
-                  {solution.cases.pill ? (
-                    <div className="eyetray-badge">
-                      <span className="dot" />
-                      <span>{solution.cases.pill}</span>
-                    </div>
-                  ) : null}
-                  <h2 className="sol-cases-title">
-                    {solution.cases.titleBefore}{' '}
-                    <span className="blue-accent">{solution.cases.titleAccent}</span>
-                  </h2>
-                  {solution.cases.lead ? (
-                    <p className="sol-cases-lead">{solution.cases.lead}</p>
-                  ) : null}
-                </div>
-                <div className="sol-cases-header-action">
-                  <Button
-                    variant="type2"
-                    size="hero"
-                    onClick={() => navigate('/case-studies')}
-                  >
-                    {solution.cases.cta || 'View all case study'}
-                  </Button>
-                </div>
-              </div>
-            )}
+      {!casesAfterProcess && casesSection}
 
-            {(() => {
-              const featured = studies[0];
-              const rest = studies.slice(1);
-              const useMirrored = rest.length >= 3;
-              const mirrored = useMirrored ? rest[0] : null;
-              const gridItems = useMirrored ? rest.slice(1) : rest;
-
-              const renderMeta = (study, logoClass = 'client-logo-dark') => (
-                <div className="sol-case-top-meta">
-                  <span className={logoClass}>{study.client || 'LOGO'}</span>
-                  <span className="sol-case-category">
-                    {study.metaLabel || `${study.industry} • ${study.capability}`}
-                  </span>
-                </div>
-              );
-
-              const renderTags = (study) => (
-                <div className="sol-case-tags">
-                  {(study.tags || []).slice(0, 2).map((tag) => (
-                    <span key={tag}>{tag}</span>
-                  ))}
-                </div>
-              );
-
-              const renderCta = (study) => (
-                <div className="sol-case-btn-wrap">
-                  <Button
-                    variant="type2"
-                    size="hero"
-                    className="sol-case-btn"
-                    onClick={() => navigate(`/case-studies/${study.id}`)}
-                  >
-                    View Case Study
-                  </Button>
-                </div>
-              );
-
-              return (
-                <div className="sol-cases-shell">
-                  <div
-                    className="sol-cases-stack"
-                    data-reveal-stagger="0.1"
-                    data-reveal-y="28"
-                    data-reveal-duration="0.55"
-                  >
-                    {featured ? (
-                      <article
-                        className="sol-case-row sol-case-row-featured"
-                        data-reveal-child
-                      >
-                        <div className="sol-case-content">
-                          {renderMeta(featured, 'client-logo-blue')}
-                          <h3>{featured.cardTitle || featured.title}</h3>
-                          {featured.summary ? <p>{featured.summary}</p> : null}
-                          {renderTags(featured)}
-                          {renderCta(featured)}
-                        </div>
-                        <div className="sol-case-media-panel">
-                          {featured.image ? (
-                            <img
-                              src={featured.image}
-                              alt={featured.client || featured.title}
-                            />
-                          ) : (
-                            <div className="sol-case-placeholder">{featured.client}</div>
-                          )}
-                        </div>
-                      </article>
-                    ) : null}
-
-                    {mirrored ? (
-                      <article
-                        className="sol-case-row sol-case-row-mirrored"
-                        data-reveal-child
-                      >
-                        <div className="sol-case-media-panel">
-                          {mirrored.image ? (
-                            <img
-                              src={mirrored.image}
-                              alt={mirrored.client || mirrored.title}
-                            />
-                          ) : (
-                            <div className="sol-case-placeholder">{mirrored.client}</div>
-                          )}
-                        </div>
-                        <div className="sol-case-content">
-                          {renderMeta(mirrored)}
-                          <h3>{mirrored.cardTitle || mirrored.title}</h3>
-                          {mirrored.summary ? <p>{mirrored.summary}</p> : null}
-                          {renderTags(mirrored)}
-                          {renderCta(mirrored)}
-                        </div>
-                      </article>
-                    ) : null}
-
-                    {gridItems.length > 0 ? (
-                      <div className="sol-cases-half-grid">
-                        {gridItems.map((study) => (
-                          <article
-                            key={study.id}
-                            className="sol-case-row sol-case-vertical"
-                            data-reveal-child
-                          >
-                            <div className="sol-case-media-panel sol-case-media-top">
-                              {study.image ? (
-                                <img
-                                  src={study.image}
-                                  alt={study.client || study.title}
-                                />
-                              ) : (
-                                <div className="sol-case-placeholder">{study.client}</div>
-                              )}
-                            </div>
-                            <div className="sol-case-vertical-body">
-                              {renderMeta(study)}
-                              <h3>{study.cardTitle || study.title}</h3>
-                              {renderTags(study)}
-                              {renderCta(study)}
-                            </div>
-                          </article>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-              );
-            })()}
-          </div>
-        </section>
-      )}
-
-      {solution.architecture && (
-        <section className="sol-architecture">
-          <div className="container">
-            <div className="sol-architecture-header" data-reveal data-reveal-y="24">
-              {solution.architecture.pill ? (
-                <div className="section-pill">
-                  <span className="dot" />
-                  <span>{solution.architecture.pill}</span>
-                </div>
-              ) : null}
-              <h2>
-                <span className="sol-arch-title-line">{solution.architecture.titleBefore}</span>
-                <span className="blue-accent">{solution.architecture.titleAccent}</span>
-              </h2>
-              {solution.architecture.lead ? (
-                <p className="sol-lead">{solution.architecture.lead}</p>
-              ) : null}
-            </div>
-            <div
-              className="sol-layers"
-              data-reveal-stagger="0.08"
-              data-reveal-y="28"
-              data-reveal-duration="0.55"
-            >
-              {solution.architecture.layers.map((layer) => (
-                <article className="sol-layer-card" key={layer.title} data-reveal-child>
-                  {layer.icon ? (
-                    <img className="sol-layer-icon" src={layer.icon} alt="" width={40} height={40} />
-                  ) : (
-                    <div className="icon-dot" />
-                  )}
-                  <h3>{layer.title}</h3>
-                  <ul>
-                    {layer.items.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
+      {solution.architecture && !archAfterCapabilities && architectureSection}
 
       {solution.process && (
         <section className="sol-process">
@@ -1200,16 +1546,54 @@ export default function SolutionDetail({
               <span>{solution.process.pill}</span>
             </div>
             <h2>
-              {solution.process.titleBefore}{' '}
+              <span className="sol-process-title-line">{solution.process.titleBefore}</span>
               <span className="blue-accent">{solution.process.titleAccent}</span>
             </h2>
             <p className="sol-lead">{solution.process.lead}</p>
-            <div className="sol-process-grid">
+            {/* Same bordered numbered strip as the Engineering Challenges section. */}
+            <div
+              className="sol-challenge-grid sol-process-strip"
+              style={{ '--steps': solution.process.steps.length }}
+            >
               {solution.process.steps.map((step) => (
-                <article key={step.number}>
+                <article key={step.number} className="sol-challenge-card">
                   <span className="num">{step.number}</span>
                   <h3>{step.title}</h3>
                   <p>{step.body}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {casesAfterProcess && casesSection}
+
+      {solution.outcomes && (
+        <section className="sol-outcomes">
+          <div className="container">
+            <div className="sol-outcomes-header" data-reveal data-reveal-y="24">
+              <div className="section-pill">
+                <span className="dot" />
+                <span>{solution.outcomes.pill}</span>
+              </div>
+              <h2>
+                <span className="sol-outcomes-title-line">{solution.outcomes.titleBefore}</span>
+                <span className="blue-accent">{solution.outcomes.titleAccent}</span>
+              </h2>
+              {solution.outcomes.lead ? <p className="sol-lead">{solution.outcomes.lead}</p> : null}
+            </div>
+            <div
+              className="sol-outcomes-grid"
+              data-reveal-stagger="0.08"
+              data-reveal-y="24"
+              data-reveal-duration="0.55"
+            >
+              {solution.outcomes.items.map((item) => (
+                <article key={item.title} className="sol-outcome-card" data-reveal-child>
+                  <img className="sol-outcome-icon" src={item.icon} alt="" width={32} height={32} />
+                  <h3>{item.title}</h3>
+                  <p>{item.body}</p>
                 </article>
               ))}
             </div>
@@ -1262,8 +1646,8 @@ export default function SolutionDetail({
         }
         .sol-hero-inner {
           box-sizing: border-box;
-          width: min(920px, 100%);
-          max-width: 920px;
+          width: min(1200px, 100%);
+          max-width: 1200px;
           min-width: 0;
           margin-left: auto;
           margin-right: auto;
@@ -1285,7 +1669,7 @@ export default function SolutionDetail({
         .sol-hero h1 {
           margin: 0 auto 28px;
           width: 100%;
-          max-width: 920px;
+          max-width: 1200px;
           font-size: 64px;
           line-height: 76px;
           font-weight: 600;
@@ -1298,14 +1682,16 @@ export default function SolutionDetail({
           color: #FFFFFF;
           font-weight: 600;
           font-style: normal;
-          white-space: nowrap;
+          white-space: normal;
+          text-wrap: balance;
         }
         .sol-hero .accent-italic {
           display: block;
           color: #3488FF;
           font-style: italic;
           font-weight: 500;
-          white-space: nowrap;
+          white-space: normal;
+          text-wrap: balance;
         }
         .sol-hero p {
           margin: 0 auto 40px;
@@ -1343,8 +1729,69 @@ export default function SolutionDetail({
         .sol-showcase,
         .sol-cases,
         .sol-architecture,
-        .sol-process {
+        .sol-process,
+        .sol-outcomes {
           padding: 96px 0;
+        }
+
+        /* ---- Enterprise Engineering: spacing/sizing matched to the Figma
+           reference (1280px frame). Scoped so other solution pages keep
+           their current rhythm. ---- */
+        @media (min-width: 981px) {
+          .solution-detail[data-solution='enterprise-solutions'] .sol-hero {
+            min-height: 0;
+            padding-bottom: 56px;
+          }
+          .solution-detail[data-solution='enterprise-solutions'] .sol-hero h1 {
+            margin-bottom: 20px;
+            font-size: 56px;
+            line-height: 64px;
+          }
+          .solution-detail[data-solution='enterprise-solutions'] .sol-hero p {
+            max-width: 620px;
+            margin-bottom: 32px;
+            font-size: 16px;
+            line-height: 26px;
+          }
+          .solution-detail[data-solution='enterprise-solutions'] .sol-hero-actions .figma-btn-master.size-hero {
+            height: 78px;
+          }
+          .solution-detail[data-solution='enterprise-solutions'] .sol-hero-actions .figma-btn-master.btn-type1.size-hero {
+            min-width: 320px;
+          }
+        }
+        .solution-detail[data-solution='enterprise-solutions'] .sol-challenges,
+        .solution-detail[data-solution='enterprise-solutions'] .sol-approach,
+        .solution-detail[data-solution='enterprise-solutions'] .sol-capabilities,
+        .solution-detail[data-solution='enterprise-solutions'] .sol-architecture,
+        .solution-detail[data-solution='enterprise-solutions'] .sol-process,
+        .solution-detail[data-solution='enterprise-solutions'] .sol-cases,
+        .solution-detail[data-solution='enterprise-solutions'] .sol-outcomes {
+          padding-top: 72px;
+          padding-bottom: 72px;
+        }
+        .solution-detail[data-solution='enterprise-solutions'] .sol-challenge-grid:not(.sol-process-strip) .sol-challenge-card h3 {
+          font-size: 18px;
+          line-height: 26px;
+        }
+        .solution-detail[data-solution='enterprise-solutions'] .sol-process-strip .sol-challenge-card {
+          padding-left: 18px;
+          padding-right: 18px;
+        }
+        .solution-detail[data-solution='enterprise-solutions'] .sol-process-strip .sol-challenge-card p {
+          min-height: 40px;
+        }
+        .solution-detail[data-solution='enterprise-solutions'] .sol-case-content h3,
+        .solution-detail[data-solution='enterprise-solutions'] .sol-case-vertical-body h3 {
+          font-size: 28px;
+          line-height: 38px;
+        }
+        @media (max-width: 900px) {
+          .solution-detail[data-solution='enterprise-solutions'] .sol-case-content h3,
+          .solution-detail[data-solution='enterprise-solutions'] .sol-case-vertical-body h3 {
+            font-size: 22px;
+            line-height: 30px;
+          }
         }
 
         .sol-lead {
@@ -1504,11 +1951,6 @@ export default function SolutionDetail({
         .sol-methodology {
           background: #FFFFFF;
         }
-        .sol-methodology > .container {
-          max-width: 1440px;
-          padding-left: 32px;
-          padding-right: 32px;
-        }
         .sol-methodology-header {
           margin: 0 0 40px;
           max-width: 760px;
@@ -1595,7 +2037,233 @@ export default function SolutionDetail({
           color: #64748B;
         }
 
-        .sol-challenge-grid,
+        /* Engineering challenges: large heading + one bordered strip of
+           numbered columns, copy anchored to the bottom of each column. */
+        .sol-challenges h2 {
+          max-width: 780px;
+          margin: 0 0 16px;
+          font-size: 56px;
+          line-height: 64px;
+          font-weight: 500;
+          letter-spacing: -0.02em;
+          color: var(--heading);
+        }
+        .sol-challenges .sol-lead {
+          max-width: 860px;
+          font-size: 17px;
+          line-height: 26px;
+          color: #475569;
+        }
+        .sol-challenge-grid {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          margin-top: 40px;
+          background: #FFFFFF;
+          border: 1.5px solid #EEF1F5;
+          border-radius: 24px;
+          overflow: hidden;
+        }
+        .sol-challenge-card {
+          display: flex;
+          flex-direction: column;
+          min-height: 200px;
+          padding: 28px 24px 26px;
+          box-sizing: border-box;
+          background: transparent;
+          transition: background-color 0.25s ease;
+        }
+        .sol-challenge-card + .sol-challenge-card {
+          border-left: 1.5px solid #EEF1F5;
+        }
+        .sol-challenge-card:hover {
+          background: #F8FAFC;
+        }
+        .sol-challenge-card .num {
+          padding-left: 6px;
+          font-size: 20px;
+          line-height: 24px;
+          font-style: italic;
+          font-weight: 500;
+          color: var(--primary);
+        }
+        .sol-challenge-card h3 {
+          margin: auto 0 6px;
+          padding-top: 40px;
+          font-size: 20px;
+          line-height: 28px;
+          font-weight: 600;
+          color: var(--heading);
+        }
+        .sol-challenge-card p {
+          margin: 0;
+          font-size: 14px;
+          line-height: 20px;
+          color: #475569;
+        }
+
+        /* Outcomes: two-line heading + four soft cards (icon, title, copy). */
+        .sol-outcomes {
+          background: #FFFFFF;
+        }
+        .sol-outcomes h2 {
+          max-width: 780px;
+          margin: 0 0 16px;
+          font-size: 56px;
+          line-height: 64px;
+          font-weight: 500;
+          letter-spacing: -0.02em;
+          color: var(--heading);
+        }
+        .sol-outcomes-title-line,
+        .sol-outcomes h2 .blue-accent {
+          display: block;
+        }
+        .sol-outcomes .sol-lead {
+          max-width: 640px;
+          font-size: 16px;
+          line-height: 24px;
+          color: #475569;
+        }
+        .sol-outcomes-grid {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 20px;
+          margin-top: 40px;
+        }
+        .sol-outcome-card {
+          min-height: 190px;
+          box-sizing: border-box;
+          padding: 24px;
+          background: #F7F8FA;
+          border-radius: 28px;
+        }
+        .sol-outcome-icon {
+          display: block;
+          width: 32px;
+          height: 32px;
+          margin-bottom: 14px;
+        }
+        .sol-outcome-card h3 {
+          margin: 0 0 12px;
+          font-size: 18px;
+          line-height: 24px;
+          font-weight: 500;
+          color: var(--heading);
+        }
+        .sol-outcome-card p {
+          margin: 0;
+          font-size: 13px;
+          line-height: 18px;
+          color: #475569;
+        }
+        @media (max-width: 1100px) {
+          .sol-outcomes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 640px) {
+          .sol-outcomes-grid { grid-template-columns: 1fr; }
+          .sol-outcome-card { min-height: 0; }
+        }
+
+        /* Process: heading on two lines + challenge-style strip, one column per step. */
+        .sol-process h2 {
+          max-width: 780px;
+          margin: 0 0 16px;
+          font-size: 56px;
+          line-height: 64px;
+          font-weight: 500;
+          letter-spacing: -0.02em;
+          color: var(--heading);
+        }
+        .sol-process-title-line,
+        .sol-process h2 .blue-accent {
+          display: block;
+        }
+        .sol-process .sol-lead {
+          max-width: 660px;
+          font-size: 17px;
+          line-height: 26px;
+          color: #475569;
+        }
+        .sol-process-strip {
+          grid-template-columns: repeat(var(--steps, 6), minmax(0, 1fr));
+        }
+        .sol-process-strip .sol-challenge-card {
+          padding: 28px 22px 26px;
+        }
+        .sol-process-strip .sol-challenge-card h3 {
+          font-size: 18px;
+          line-height: 26px;
+        }
+        /* Reserve three lines so every step title sits on the same baseline. */
+        .sol-process-strip .sol-challenge-card p {
+          min-height: 60px;
+          font-size: 13px;
+          line-height: 20px;
+        }
+        @media (max-width: 1100px) and (min-width: 981px) {
+          .sol-process-strip {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+          }
+          .sol-process-strip .sol-challenge-card:nth-child(3n + 1) {
+            border-left: none;
+          }
+          .sol-process-strip .sol-challenge-card:nth-child(n + 4) {
+            border-top: 1.5px solid #EEF1F5;
+          }
+        }
+
+        /* Approach (card variant): large heading + tall grey cards with a
+           blue glyph at the top and copy anchored to the bottom. */
+        .sol-approach.has-cards h2 {
+          max-width: 920px;
+          margin: 0 0 16px;
+          font-size: 56px;
+          line-height: 64px;
+          font-weight: 500;
+          letter-spacing: -0.02em;
+          color: var(--heading);
+        }
+        .sol-approach.has-cards .sol-lead {
+          max-width: 660px;
+          font-size: 16px;
+          line-height: 26px;
+          color: #475569;
+        }
+        .sol-approach.has-cards .sol-approach-cards {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 20px;
+          margin-top: 56px;
+        }
+        .sol-approach.has-cards .sol-approach-cards article {
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          gap: 40px;
+          min-height: 310px;
+          padding: 36px 36px 36px;
+          box-sizing: border-box;
+          background: #EFF0F4;
+          border-radius: 36px;
+        }
+        .sol-approach-icon {
+          display: block;
+          width: 80px;
+          height: 80px;
+        }
+        .sol-approach.has-cards .sol-approach-cards h3 {
+          margin: 0 0 8px;
+          font-size: 26px;
+          line-height: 30px;
+          font-weight: 600;
+          color: var(--heading);
+        }
+        .sol-approach.has-cards .sol-approach-cards p {
+          margin: 0;
+          font-size: 17px;
+          line-height: 21px;
+          color: #475569;
+        }
+
         .sol-why-grid,
         .sol-approach-cards,
         .sol-process-grid {
@@ -1605,7 +2273,6 @@ export default function SolutionDetail({
           margin-top: 28px;
         }
         .sol-approach-cards { grid-template-columns: repeat(3, 1fr); }
-        .sol-challenge-card,
         .sol-why-card,
         .sol-approach-cards article,
         .sol-process-grid article {
@@ -1613,7 +2280,6 @@ export default function SolutionDetail({
           border-radius: 24px;
           padding: 24px;
         }
-        .sol-challenge-card h3,
         .sol-why-card h3,
         .sol-approach-cards h3,
         .sol-process-grid h3 {
@@ -1621,7 +2287,6 @@ export default function SolutionDetail({
           font-size: 18px;
           color: var(--heading);
         }
-        .sol-challenge-card p,
         .sol-why-card p,
         .sol-approach-cards p,
         .sol-process-grid p {
@@ -1631,11 +2296,61 @@ export default function SolutionDetail({
           line-height: 22px;
         }
 
-        .sol-pain > .container {
-          max-width: 1440px;
-          padding-left: 32px;
-          padding-right: 32px;
+        /* ---- Cloud & Platform: Challenges + Why It Matters matched to
+           the reference screens. Scoped so other solution pages keep
+           their current layout. ---- */
+        .solution-detail[data-solution='cloud-platforms'] .sol-challenges h2 {
+          max-width: 840px;
         }
+        .solution-detail[data-solution='cloud-platforms'] .sol-challenges .sol-lead {
+          max-width: 900px;
+        }
+        .solution-detail[data-solution='cloud-platforms'] .sol-challenge-card h3 {
+          padding-top: 48px;
+          font-size: 18px;
+          line-height: 24px;
+        }
+        .solution-detail[data-solution='cloud-platforms'] .sol-challenge-card p {
+          font-size: 13px;
+        }
+        .solution-detail[data-solution='cloud-platforms'] .sol-why h2 {
+          max-width: 1100px;
+          margin: 0;
+          font-size: 56px;
+          line-height: 64px;
+          font-weight: 500;
+          letter-spacing: -0.02em;
+          text-align: left;
+        }
+        .solution-detail[data-solution='cloud-platforms'] .sol-why h2 .blue-accent {
+          display: block;
+        }
+        .solution-detail[data-solution='cloud-platforms'] .sol-why-grid {
+          gap: 24px;
+          margin-top: 48px;
+        }
+        .solution-detail[data-solution='cloud-platforms'] .sol-why-card {
+          min-height: 220px;
+          padding: 24px;
+          background: #F8FAFC;
+        }
+        .solution-detail[data-solution='cloud-platforms'] .sol-why-icon {
+          display: block;
+          width: 36px;
+          height: 36px;
+        }
+        .solution-detail[data-solution='cloud-platforms'] .sol-why-card h3 {
+          margin: 18px 0 14px;
+          font-size: 17px;
+          line-height: 24px;
+          font-weight: 500;
+        }
+        .solution-detail[data-solution='cloud-platforms'] .sol-why-card p {
+          color: #475569;
+          font-size: 13px;
+          line-height: 20px;
+        }
+
         .sol-pain-heading {
           margin-bottom: 40px;
           max-width: 900px;
@@ -1765,13 +2480,62 @@ export default function SolutionDetail({
           line-height: 24px;
         }
 
+        /* ---- Cloud & Platform: Our Approach matched to the reference —
+           centred intro, narrow numbered list with the number centred
+           against each step. ---- */
+        .solution-detail[data-solution='cloud-platforms'] .sol-approach .section-pill {
+          display: flex;
+          width: fit-content;
+          margin-left: auto;
+          margin-right: auto;
+        }
+        .solution-detail[data-solution='cloud-platforms'] .sol-approach h2 {
+          max-width: 900px;
+          margin: 24px auto 0;
+          font-size: 56px;
+          line-height: 64px;
+          font-weight: 500;
+          letter-spacing: -0.02em;
+        }
+        .solution-detail[data-solution='cloud-platforms'] .sol-approach .sol-lead {
+          max-width: 680px;
+          margin-top: 20px;
+          font-size: 18px;
+          line-height: 26px;
+          color: #475569;
+        }
+        .solution-detail[data-solution='cloud-platforms'] .sol-approach-steps {
+          max-width: 640px;
+          margin-top: 24px;
+        }
+        .solution-detail[data-solution='cloud-platforms'] .sol-approach-steps li {
+          grid-template-columns: 56px 1fr;
+          align-items: center;
+          gap: 26px;
+          padding: 44px 0 16px;
+          border-bottom: 1px solid #EEF1F5;
+        }
+        .solution-detail[data-solution='cloud-platforms'] .sol-approach-steps .num {
+          text-align: center;
+          font-size: 22px;
+          line-height: 28px;
+        }
+        .solution-detail[data-solution='cloud-platforms'] .sol-approach-steps strong {
+          margin-bottom: 4px;
+          font-size: 20px;
+          line-height: 28px;
+          font-weight: 600;
+        }
+        .solution-detail[data-solution='cloud-platforms'] .sol-approach-steps p {
+          font-size: 13px;
+          line-height: 21px;
+          color: #475569;
+        }
+
         .sol-capabilities > .container {
           display: flex;
           flex-direction: column;
-          gap: clamp(40px, 5vw, 64px);
-          max-width: 1440px;
-          padding-left: 32px;
-          padding-right: 32px;
+          gap: 40px;
         }
         .sol-cap-intro {
           max-width: 840px;
@@ -1782,9 +2546,9 @@ export default function SolutionDetail({
         .solution-detail .sol-cap-intro h2 {
           margin: 0;
           max-width: 720px;
-          font-size: clamp(40px, 3.6vw, 52px);
-          line-height: 1.18;
-          font-weight: 600;
+          font-size: 48px;
+          line-height: 58px;
+          font-weight: 500;
           letter-spacing: -0.5px;
           font-family: 'Poppins', sans-serif;
         }
@@ -1796,17 +2560,19 @@ export default function SolutionDetail({
           display: block;
           color: #3488FF;
         }
+        .sol-cap-intro h2.is-accent-first .sol-cap-title-line { color: #3488FF; }
+        .sol-cap-intro h2.is-accent-first .blue-accent { color: var(--heading); }
         .sol-cap-intro .sol-lead {
           margin-top: 18px;
-          max-width: min(820px, 100%);
-          font-size: clamp(16px, 1.2vw, 18px);
-          line-height: 1.65;
+          max-width: min(620px, 100%);
+          font-size: 16px;
+          line-height: 24px;
           color: #475569;
         }
         .sol-cap-panel {
-          background: #F5F7FA;
-          border-radius: 36px;
-          padding: 0 clamp(36px, 4vw, 56px);
+          background: #EFF1F5;
+          border-radius: 32px;
+          padding: 0 36px;
         }
         .sol-cap-list {
           margin-top: 0;
@@ -1854,22 +2620,34 @@ export default function SolutionDetail({
 
         .sol-cap-row.is-interactive {
           display: grid;
-          grid-template-columns: clamp(36px, 3vw, 48px) auto minmax(0, 1fr) 44px;
+          grid-template-columns: 45px minmax(0, 0.93fr) minmax(0, 1.07fr) 44px;
           align-items: center;
-          column-gap: clamp(28px, 3vw, 48px);
+          column-gap: 32px;
+          height: auto;
+          min-height: 112px;
+          padding: 24px 0;
           cursor: pointer;
           outline: none;
         }
+        .sol-cap-row.is-interactive .num {
+          padding-left: 4px;
+          font-size: 20px;
+        }
         .sol-cap-row.is-interactive .sol-cap-name {
+          font-size: 32px;
+          line-height: 40px;
+          font-weight: 400;
+          letter-spacing: -0.2px;
+          white-space: normal;
           transition: color 280ms cubic-bezier(0.22, 1, 0.36, 1);
         }
         .sol-cap-desc {
           margin: 0;
-          max-width: 420px;
-          justify-self: end;
+          max-width: 480px;
+          justify-self: start;
           text-align: left;
-          color: #64748B;
-          font-size: 15px;
+          color: #475569;
+          font-size: 16px;
           line-height: 24px;
           opacity: 0;
           transform: translateX(14px);
@@ -1879,10 +2657,11 @@ export default function SolutionDetail({
             transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
         }
         .sol-cap-arrow {
-          width: 40px;
-          height: 40px;
+          width: 44px;
+          height: 44px;
+          box-sizing: border-box;
           border-radius: 999px;
-          border: 1px solid rgba(52, 136, 255, 0.35);
+          border: 1px solid #94A3B8;
           color: #3488FF;
           display: inline-flex;
           align-items: center;
@@ -1913,8 +2692,8 @@ export default function SolutionDetail({
         .sol-cap-row.is-interactive.is-active .sol-cap-arrow {
           opacity: 1;
           transform: scale(1);
-          border-color: rgba(52, 136, 255, 0.55);
-          background: rgba(52, 136, 255, 0.06);
+          border-color: #8FA3C0;
+          background: transparent;
         }
         @media (hover: hover) and (pointer: fine) {
           .sol-cap-row.is-interactive.is-active:not(:hover):not(:focus-visible) .sol-cap-name {
@@ -1932,11 +2711,23 @@ export default function SolutionDetail({
           }
         }
 
+        /* ---- Cloud & Platform: capabilities intro sized to the reference;
+           the list uses the shared hover-reveal behaviour. ---- */
+        .solution-detail[data-solution='cloud-platforms'] .sol-cap-intro h2 {
+          max-width: 800px;
+        }
+        .solution-detail[data-solution='cloud-platforms'] .sol-cap-intro .sol-cap-title-line,
+        .solution-detail[data-solution='cloud-platforms'] .sol-cap-intro .blue-accent {
+          display: inline;
+        }
+        .solution-detail[data-solution='cloud-platforms'] .sol-cap-intro .sol-cap-title-line::after {
+          content: ' ';
+        }
+        .solution-detail[data-solution='cloud-platforms'] .sol-cap-intro .sol-lead {
+          max-width: 760px;
+        }
+
         @media (max-width: 900px) {
-          .sol-capabilities > .container {
-            padding-left: 24px;
-            padding-right: 24px;
-          }
           .sol-cap-panel {
             padding: 0 20px;
             border-radius: 28px;
@@ -1954,10 +2745,23 @@ export default function SolutionDetail({
             grid-template-columns: 32px minmax(0, 1fr) 40px;
             column-gap: 16px;
             row-gap: 0;
+            min-height: 88px;
+            padding: 28px 0;
+          }
+          .sol-cap-row.is-interactive .num {
+            padding-left: 0;
+          }
+          .sol-cap-arrow {
+            width: 40px;
+            height: 40px;
           }
           .sol-cap-row.is-interactive .sol-cap-name {
             font-size: clamp(22px, 5.5vw, 28px);
             line-height: 1.25;
+          }
+          .solution-detail .sol-cap-intro h2 {
+            font-size: 36px;
+            line-height: 44px;
           }
           .sol-cap-desc {
             grid-column: 2 / 3;
@@ -2000,7 +2804,6 @@ export default function SolutionDetail({
         .sol-arch-pin {
           position: relative;
           width: 100%;
-          min-height: min(100vh, 920px);
           display: flex;
           flex-direction: column;
           justify-content: center;
@@ -2054,6 +2857,103 @@ export default function SolutionDetail({
         .sol-architecture-header .sol-lead {
           margin-top: 16px;
           max-width: 680px;
+        }
+        /* Diagram variant: centred header + the supplied architecture SVG. */
+        .sol-architecture.has-diagram .sol-architecture-header {
+          max-width: 800px;
+          margin: 0 auto 64px;
+          text-align: center;
+        }
+        .sol-architecture.has-diagram .section-pill {
+          margin: 0 auto 32px;
+        }
+        .sol-architecture.has-diagram h2 {
+          max-width: 756px;
+          margin: 0 auto;
+          font-size: 46px;
+          line-height: 58px;
+          font-weight: 500;
+          letter-spacing: -0.02em;
+        }
+        .sol-architecture.has-diagram .sol-arch-title-line,
+        .sol-architecture.has-diagram .sol-architecture-header .blue-accent {
+          display: inline;
+        }
+        .sol-architecture.has-diagram .sol-arch-title-line::after {
+          content: ' ';
+        }
+        .sol-arch-figure {
+          max-width: 1222px;
+          margin: 0 auto;
+        }
+        .sol-arch-figure img,
+        .sol-arch-figure svg {
+          display: block;
+          width: 100%;
+          height: auto;
+          overflow: visible;
+        }
+        /* Animated diagram: cards lift on hover once the intro has played. */
+        .sol-arch-figure .arch-card {
+          transform-box: fill-box;
+          transform-origin: 50% 50%;
+          transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .sol-arch-figure.is-ready .arch-card:hover {
+          transform: translateY(-6px);
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .sol-arch-figure .arch-card { transition: none; }
+          .sol-arch-figure.is-ready .arch-card:hover { transform: none; }
+        }
+        /* Cloud & Platform: left-aligned header (accent first) above the
+           layered-stack diagram, per the reference. */
+        .solution-detail[data-solution='cloud-platforms'] .sol-architecture.has-diagram .sol-architecture-header {
+          max-width: 760px;
+          margin: 0 0 56px;
+          text-align: left;
+        }
+        .solution-detail[data-solution='cloud-platforms'] .sol-architecture.has-diagram .section-pill {
+          margin: 0 0 32px;
+        }
+        .solution-detail[data-solution='cloud-platforms'] .sol-architecture.has-diagram h2 {
+          max-width: 780px;
+          margin: 0;
+          font-size: 50px;
+          line-height: 60px;
+        }
+        .solution-detail[data-solution='cloud-platforms'] .sol-architecture.has-diagram .sol-arch-title-line {
+          color: #3488FF;
+        }
+        .solution-detail[data-solution='cloud-platforms'] .sol-architecture.has-diagram .sol-architecture-header .blue-accent {
+          color: var(--heading);
+        }
+        .solution-detail[data-solution='cloud-platforms'] .sol-architecture.has-diagram .sol-lead {
+          max-width: 740px;
+          margin-left: 0;
+        }
+        .solution-detail[data-solution='cloud-platforms'] .sol-arch-figure {
+          max-width: 1072px;
+        }
+
+        /* Wide screens show the diagram; narrow screens fall back to the
+           layer cards, since the diagram's labels get too small to read. */
+        .sol-architecture.has-diagram .sol-layers {
+          display: none;
+        }
+        @media (max-width: 760px) {
+          .sol-architecture.has-diagram .sol-arch-figure {
+            display: none;
+          }
+          .sol-architecture.has-diagram .sol-layers {
+            display: grid;
+          }
+        }
+        @media (max-width: 900px) {
+          .sol-architecture.has-diagram h2 {
+            font-size: 32px;
+            line-height: 40px;
+          }
         }
         .sol-arch-diagram {
           display: grid;
@@ -2610,12 +3510,52 @@ export default function SolutionDetail({
             grid-row: auto;
             min-height: 240px;
           }
-          .sol-challenge-grid,
+          .sol-challenges h2,
+          .sol-process h2,
+          .sol-outcomes h2 {
+            font-size: 36px;
+            line-height: 44px;
+          }
+          .solution-detail[data-solution='cloud-platforms'] .sol-approach h2,
+          .solution-detail[data-solution='cloud-platforms'] .sol-why h2 {
+            font-size: 36px;
+            line-height: 44px;
+          }
+          .sol-challenge-grid {
+            grid-template-columns: 1fr;
+          }
+          .sol-challenge-card {
+            min-height: 0;
+          }
+          .sol-challenge-card + .sol-challenge-card {
+            border-left: none;
+            border-top: 1.5px solid #EEF1F5;
+          }
+          .sol-challenge-card h3 {
+            padding-top: 20px;
+          }
           .sol-why-grid,
           .sol-approach-cards,
           .sol-process-grid,
           .sol-method-grid {
             grid-template-columns: 1fr;
+          }
+          .sol-approach.has-cards h2 {
+            font-size: 36px;
+            line-height: 44px;
+          }
+          .sol-approach.has-cards .sol-approach-cards {
+            grid-template-columns: 1fr;
+            margin-top: 36px;
+          }
+          .sol-approach.has-cards .sol-approach-cards article {
+            min-height: 0;
+            padding: 28px;
+            border-radius: 28px;
+          }
+          .sol-approach-icon {
+            width: 60px;
+            height: 60px;
           }
           .sol-layers {
             grid-template-columns: repeat(2, minmax(0, 1fr));

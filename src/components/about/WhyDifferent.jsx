@@ -88,7 +88,9 @@ export default function WhyDifferent() {
       pinSpacing: true,
       anticipatePin: 1,
       invalidateOnRefresh: true,
-      start: 'top top+=88',
+      // Pin the full-viewport frame; the content inside is laid out to fit
+      // below the fixed navbar at any desktop height.
+      start: 'top top',
       end: () => `+=${scrollPerCard() * CARDS.length}`,
       // Snap to each card band (0 / 1/3 / 2/3 / 1) so one card opens per scroll step.
       snap: {
@@ -325,6 +327,33 @@ export default function WhyDifferent() {
           height: 100%;
           display: block;
           object-fit: cover;
+        }
+
+        /* Desktop pinned frame: exactly one viewport tall, content centred
+           below the fixed navbar so all three cards stay fully visible. */
+        @media (min-width: 991px) and (prefers-reduced-motion: no-preference) {
+          .why-diff-pin {
+            height: 100vh;
+            height: 100svh;
+            box-sizing: border-box;
+            padding: 124px 0 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+          }
+          .why-diff-pin > .container { width: 100%; }
+          .why-diff-grid.is-desktop .why-diff-card {
+            min-height: clamp(260px, calc(100svh - 420px), 352px);
+          }
+        }
+        @media (min-width: 991px) and (max-height: 820px) and (prefers-reduced-motion: no-preference) {
+          .why-diff-pin { padding-top: 112px; padding-bottom: 24px; }
+          .why-diff-header { margin-bottom: 28px; }
+          .section-pill { margin-bottom: 16px; }
+          .why-diff-title { font-size: 40px; line-height: 50px; }
+          .why-diff-grid.is-desktop .why-diff-card {
+            min-height: clamp(240px, calc(100svh - 340px), 352px);
+          }
         }
 
         @media (max-width: 1100px) and (min-width: 991px) {
