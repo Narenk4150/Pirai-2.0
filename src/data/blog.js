@@ -22,6 +22,37 @@ export const BLOG_POSTS = [
     author: 'Pirai Editorial Team',
     authorRole: 'Product & Design Practice',
     image: '/images/featured_insight.png',
+    // Structured article: optional `intro`, then headed sections (the
+    // headings also drive the "Contents" sidebar on the article page).
+    sections: [
+      {
+        id: 'why-pilots-stall',
+        heading: 'Why Promising Pilots Stall',
+        paragraphs: [
+          'Most enterprise AI programs stall between a promising pilot and a system teams can trust in production. The gap is rarely model quality alone — it is operating design, ownership, and the discipline required to keep AI inside real workflows.',
+        ],
+      },
+      {
+        id: 'narrow-problem',
+        heading: 'Starting With a Narrow Operational Problem',
+        paragraphs: [
+          'Teams that scale successfully start with a narrow operational problem, define clear handoffs between people and automation, and instrument the system so failures are visible early.',
+        ],
+      },
+      {
+        id: 'production-checkpoints',
+        heading: 'Checkpoints From POC to Production',
+        paragraphs: [
+          'In this article we walk through the practical checkpoints we use when moving AI initiatives from POC to production-grade operations:',
+        ],
+        bullets: [
+          { label: 'Data readiness', text: 'the data the workflow depends on is available, owned and trustworthy.' },
+          { label: 'Evaluation loops', text: 'results are measured continuously so issues surface early.' },
+          { label: 'Change management', text: 'the people around the system know how and when to rely on it.' },
+          { label: 'Maintainable engineering', text: 'the patterns that keep systems maintainable after launch.' },
+        ],
+      },
+    ],
     body: [
       'Most enterprise AI programs stall between a promising pilot and a system teams can trust in production. The gap is rarely model quality alone — it is operating design, ownership, and the discipline required to keep AI inside real workflows.',
       'Teams that scale successfully start with a narrow operational problem, define clear handoffs between people and automation, and instrument the system so failures are visible early.',

@@ -36,6 +36,11 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
   const [activeDropdown, setActiveDropdown] = useState(null); // Default closed, user can click or hover
   const [isScrolled, setIsScrolled] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
+  // Auto-hide: tucked away while scrolling down, back on scroll up or
+  // when the cursor reaches the top edge of the window.
+  const [hiddenByScroll, setHiddenByScroll] = useState(false);
+  const [cursorAtTop, setCursorAtTop] = useState(false);
+  const lastScrollY = useRef(0);
   const navRef = useRef(null);
 
   // Close dropdown on click outside
@@ -56,13 +61,40 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
       if (typeof lenisY === 'number') return lenisY;
       return window.scrollY || document.documentElement.scrollTop || 0;
     };
+    const HIDE_AFTER = 160; // always visible near the top of the page
+    // Distance to travel in one direction before toggling, so smooth-scroll
+    // momentum and small wobbles don't make the bar flicker.
+    const HIDE_TRAVEL = 24;
+    const SHOW_TRAVEL = 12;
+    let travel = 0;
+    let direction = 0;
     const syncScroll = () => {
       const y = readY();
       const progress = Math.min(1, Math.max(0, y / FADE_RANGE));
       setScrollProgress(progress);
       setIsScrolled(progress > 0.12);
+
+      const delta = y - lastScrollY.current;
+      lastScrollY.current = y;
+      if (y <= HIDE_AFTER) {
+        travel = 0;
+        direction = 0;
+        setHiddenByScroll(false);
+        return;
+      }
+      if (delta === 0) return;
+      const dir = delta > 0 ? 1 : -1;
+      if (dir !== direction) {
+        direction = dir;
+        travel = 0;
+      }
+      travel += Math.abs(delta);
+      if (dir > 0 && travel >= HIDE_TRAVEL) setHiddenByScroll(true);
+      else if (dir < 0 && travel >= SHOW_TRAVEL) setHiddenByScroll(false);
     };
 
+    lastScrollY.current = readY();
+    setHiddenByScroll(false);
     syncScroll();
     window.addEventListener('scroll', syncScroll, { passive: true });
     document.addEventListener('scroll', syncScroll, { passive: true });
@@ -88,6 +120,24 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
       boundLenis?.off?.('scroll', syncScroll);
     };
   }, [location.pathname]);
+
+  // Reveal when the cursor reaches the top of the window; keep it shown
+  // while the cursor stays over the bar (hysteresis avoids flicker).
+  useEffect(() => {
+    const REVEAL_AT = 110;
+    const RELEASE_AT = 170;
+    const onMove = (event) => {
+      if (event.clientY <= REVEAL_AT) setCursorAtTop(true);
+      else if (event.clientY > RELEASE_AT) setCursorAtTop(false);
+    };
+    const onLeave = () => setCursorAtTop(false);
+    window.addEventListener('mousemove', onMove, { passive: true });
+    document.documentElement.addEventListener('mouseleave', onLeave);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      document.documentElement.removeEventListener('mouseleave', onLeave);
+    };
+  }, []);
 
   const scrollToTarget = (target) => {
     if (target === 'home') {
@@ -262,10 +312,11 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
   const menuOpen = Boolean(activeDropdown) || mobileMenuOpen;
   const showLightChrome = isScrolled || menuOpen;
   const navFade = menuOpen ? 1 : scrollProgress;
+  const isHidden = hiddenByScroll && !cursorAtTop && !menuOpen;
 
   return (
     <header
-      className={`custom-glass-navbar-header${showLightChrome ? ' is-scrolled' : ''}${activeDropdown ? ' is-menu-open' : ''}${isSolutionPage ? ' is-on-solution' : ''}`}
+      className={`custom-glass-navbar-header${showLightChrome ? ' is-scrolled' : ''}${activeDropdown ? ' is-menu-open' : ''}${isSolutionPage ? ' is-on-solution' : ''}${isHidden ? ' is-hidden' : ''}`}
       ref={navRef}
       style={{
         '--nav-fade': navFade,
@@ -542,6 +593,42 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
           height: 112px;
           display: flex;
           align-items: center;
+          transform: translate3d(0, 0, 0);
+          /* Reveal: smooth, gently decelerating slide. Only transform is
+             animated on the header itself: opacity (or will-change:
+             opacity) here would stop the glass layer's backdrop-filter
+             from blurring the page behind it. */
+          transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+          will-change: transform;
+        }
+        /* The bar's contents fade with the slide instead. */
+        .custom-glass-navbar-header > .navbar-container {
+          opacity: 1;
+          transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        /* Auto-hide: slide fully out, including the 72px glass feather
+           below the bar, with a soft ease and a short content fade so it
+           never snaps. Keyboard focus inside the bar brings it back. */
+        .custom-glass-navbar-header.is-hidden {
+          transform: translate3d(0, calc(-100% - 80px), 0);
+          pointer-events: none;
+          transition: transform 0.55s cubic-bezier(0.65, 0, 0.35, 1);
+        }
+        .custom-glass-navbar-header.is-hidden > .navbar-container {
+          opacity: 0;
+          transition: opacity 0.4s ease 0.12s;
+        }
+        .custom-glass-navbar-header.is-hidden:focus-within {
+          transform: translate3d(0, 0, 0);
+          pointer-events: auto;
+        }
+        .custom-glass-navbar-header.is-hidden:focus-within > .navbar-container {
+          opacity: 1;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .custom-glass-navbar-header {
+            transition: none;
+          }
         }
 
         .navbar-container {
@@ -577,7 +664,7 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
           filter: brightness(0) invert(1);
           opacity: calc(1 - var(--nav-fade, 0));
           pointer-events: none;
-          transition: opacity 0.15s linear;
+          transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .logo-blue-text {
@@ -651,7 +738,7 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
 
         .custom-glass-navbar-header.is-on-solution .mobile-toggle {
           color: color-mix(in srgb, #ffffff calc((1 - var(--nav-fade, 0)) * 100%), #0f172a calc(var(--nav-fade, 0) * 100%));
-          transition: color 0.15s linear;
+          transition: color 0.35s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .nav-actions {

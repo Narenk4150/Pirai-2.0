@@ -50,21 +50,21 @@ export default function CaseStudiesGrid() {
                 aria-pressed={isActive}
                 onClick={() => handleCategory(category)}
               >
-                {category} <span>({count})</span>
+                {category} <span className="cs-filter-count">{count}</span>
               </button>
             );
           })}
         </div>
 
         <p className="cs-count">
-          Showing {visible.length} of {filtered.length} case-studies
+          Showing {visible.length} of {filtered.length} case studies
         </p>
 
         <div className="cs-grid">
           {visible.map((study) => (
             <article key={study.id} className="cs-card">
               <Link to={`/case-studies/${study.id}`} className="cs-card-media">
-                <img src={study.image} alt="" />
+                <img src={study.image} alt="" loading="lazy" decoding="async" />
               </Link>
               <div className="cs-card-body">
                 <div className="cs-card-meta">
@@ -81,7 +81,7 @@ export default function CaseStudiesGrid() {
                   ))}
                 </div>
                 <Link to={`/case-studies/${study.id}`} className="cs-card-link">
-                  View Case Study <ArrowRight size={16} />
+                  View Case Study <ArrowRight size={20} strokeWidth={2} />
                 </Link>
               </div>
             </article>
@@ -100,13 +100,16 @@ export default function CaseStudiesGrid() {
 
         {visible.length < filtered.length && (
           <div className="cs-load-more">
-            <Button
-              variant="type2"
-              size="hero"
+            <button
+              type="button"
+              className="cs-load-more-btn"
               onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
             >
-              Load More Projects
-            </Button>
+              Load More Project
+            </button>
+            <span className="cs-load-more-count">
+              {filtered.length - visible.length} More
+            </span>
           </div>
         )}
       </div>
@@ -136,107 +139,162 @@ export default function CaseStudiesGrid() {
           background: var(--primary);
         }
         .cs-grid-section h2 {
-          margin: 0 0 28px;
+          margin: 0 0 32px;
           font-size: 48px;
           line-height: 58px;
-          font-weight: 600;
+          font-weight: 500;
+          letter-spacing: -0.02em;
           color: var(--heading);
         }
         .cs-grid-section .blue-accent {
           color: var(--primary);
+          font-weight: 600;
         }
+
+        /* Filter chips: label + round count badge. */
         .cs-filters {
           display: flex;
           flex-wrap: wrap;
-          gap: 10px;
-          margin-bottom: 20px;
+          gap: 14px 16px;
+          margin-bottom: 36px;
         }
         .cs-filter {
-          border: 1px solid var(--border);
+          display: inline-flex;
+          align-items: center;
+          gap: 10px;
+          height: 40px;
+          padding: 0 6px 0 16px;
+          border: 1.5px solid #E2E8F0;
           background: #FFFFFF;
-          color: var(--body);
+          color: #64748B;
           border-radius: 999px;
-          padding: 10px 16px;
-          font-size: 13px;
+          font-size: 14px;
           font-weight: 500;
           cursor: pointer;
           font-family: inherit;
+          transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
         }
-        .cs-filter span {
-          opacity: 0.7;
+        .cs-filter:hover {
+          border-color: #BFD6FF;
+          color: var(--heading);
+        }
+        .cs-filter-count {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-width: 28px;
+          height: 28px;
+          padding: 0 6px;
+          box-sizing: border-box;
+          border-radius: 999px;
+          background: #E8EDF4;
+          color: #475569;
+          font-size: 12px;
+          font-weight: 500;
         }
         .cs-filter.active {
           background: var(--primary);
           border-color: var(--primary);
           color: #FFFFFF;
         }
-        .cs-filter.active span {
-          opacity: 0.85;
+        .cs-filter.active .cs-filter-count {
+          background: rgba(255, 255, 255, 0.28);
+          color: #FFFFFF;
         }
+
         .cs-count {
-          margin: 0 0 28px;
+          margin: 0 0 40px;
           font-size: 14px;
-          color: var(--body);
+          color: #94A3B8;
         }
+
+        /* Cards: image on top, copy below; title 2 lines, summary 3 lines,
+           "View Case Study" pinned to the bottom so links line up. */
         .cs-grid {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
-          gap: 28px;
+          gap: 56px 36px;
         }
         .cs-card {
           display: flex;
           flex-direction: column;
-          gap: 18px;
+          background: #FFFFFF;
+          border-radius: 20px;
+          overflow: hidden;
         }
         .cs-card-media {
           display: block;
-          border-radius: 20px;
           overflow: hidden;
           background: #EEF0F4;
           aspect-ratio: 4 / 3;
+          border-radius: 20px;
         }
         .cs-card-media img {
           width: 100%;
           height: 100%;
           object-fit: cover;
           display: block;
+          transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .cs-card:hover .cs-card-media img {
+          transform: scale(1.03);
+        }
+        .cs-card-body {
+          display: flex;
+          flex-direction: column;
+          flex: 1;
+          padding-top: 40px;
         }
         .cs-card-meta {
           display: flex;
           align-items: center;
           justify-content: space-between;
           gap: 12px;
+          margin-bottom: 20px;
         }
         .cs-client {
-          font-size: 13px;
+          font-size: 14px;
           font-weight: 600;
           color: var(--heading);
         }
         .cs-meta-label {
           font-size: 12px;
-          color: var(--body);
+          color: #94A3B8;
           text-align: right;
         }
         .cs-card h3 {
-          margin: 0;
-          font-size: 20px;
-          line-height: 28px;
-          font-weight: 600;
+          margin: 0 0 18px;
+          font-size: 24px;
+          line-height: 36px;
+          font-weight: 500;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
         }
         .cs-card h3 a {
           color: var(--heading);
           text-decoration: none;
+          transition: color 0.2s ease;
+        }
+        .cs-card h3 a:hover {
+          color: var(--primary);
         }
         .cs-card p {
-          margin: 0;
+          margin: 0 0 20px;
           font-size: 14px;
-          line-height: 22px;
-          color: var(--body);
+          line-height: 21px;
+          color: #94A3B8;
+          display: -webkit-box;
+          -webkit-line-clamp: 3;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
         }
         .cs-tags {
           display: flex;
           flex-wrap: wrap;
           gap: 8px;
+          margin-bottom: 48px;
         }
         .cs-tags span {
           display: inline-flex;
@@ -246,21 +304,60 @@ export default function CaseStudiesGrid() {
           border-radius: 999px;
           background: #EAF2FF;
           color: var(--primary);
-          font-size: 11px;
-          font-weight: 600;
-          letter-spacing: 0.02em;
+          font-size: 12px;
+          font-weight: 500;
+          letter-spacing: 0.01em;
+          text-transform: uppercase;
         }
         .cs-card-link {
           display: inline-flex;
           align-items: center;
-          gap: 8px;
+          gap: 14px;
+          margin-top: auto;
+          padding-bottom: 4px;
           color: var(--primary);
-          font-size: 14px;
-          font-weight: 600;
+          font-size: 16px;
+          font-weight: 500;
           text-decoration: none;
-          margin-top: 4px;
+          align-self: flex-start;
         }
-        .cs-load-more,
+        .cs-card-link svg {
+          transition: transform 0.25s ease;
+        }
+        .cs-card-link:hover svg {
+          transform: translateX(4px);
+        }
+
+        /* Load more: outlined pill + muted remaining count. */
+        .cs-load-more {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 16px;
+          margin-top: 64px;
+        }
+        .cs-load-more-btn {
+          height: 54px;
+          padding: 0 26px;
+          border: 1.5px solid #E2E8F0;
+          border-radius: 999px;
+          background: #FFFFFF;
+          color: var(--heading);
+          font-family: inherit;
+          font-size: 15px;
+          font-weight: 500;
+          cursor: pointer;
+          transition: border-color 0.2s ease, color 0.2s ease;
+        }
+        .cs-load-more-btn:hover {
+          border-color: var(--primary);
+          color: var(--primary);
+        }
+        .cs-load-more-count {
+          font-size: 14px;
+          font-weight: 500;
+          color: #94A3B8;
+        }
         .cs-empty {
           display: flex;
           flex-direction: column;

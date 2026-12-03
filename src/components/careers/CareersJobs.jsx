@@ -37,7 +37,7 @@ export default function CareersJobs() {
             <span>Career Opportunities</span>
           </div>
           <h2>
-            <span className="blue-accent">Find the opportunity</span>
+            <span className="blue-accent">Find the opportunity</span>{' '}
             <span className="jobs-title-line">that moves you forward.</span>
           </h2>
         </div>
@@ -47,12 +47,12 @@ export default function CareersJobs() {
             className="jobs-search"
             onSubmit={(event) => event.preventDefault()}
           >
-            <Search size={18} />
+            <Search size={20} strokeWidth={1.75} />
             <input
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search roles, teams, or keywords"
+              placeholder="Search by job titles, Skill or Keyword"
               aria-label="Search open positions"
             />
           </form>
@@ -81,11 +81,11 @@ export default function CareersJobs() {
                 <h3>{job.title}</h3>
                 <div className="job-meta">
                   <span>
-                    <img src={CAREER_META_ICONS.location} alt="" width={16} height={16} />
+                    <img src={CAREER_META_ICONS.location} alt="" width={18} height={18} />
                     {job.detailLocation || job.location}
                   </span>
                   <span>
-                    <img src={CAREER_META_ICONS.experience} alt="" width={16} height={16} />
+                    <img src={CAREER_META_ICONS.experience} alt="" width={18} height={18} />
                     {job.detailExperience || job.experience}
                   </span>
                 </div>
@@ -117,8 +117,8 @@ export default function CareersJobs() {
           background: #FFFFFF;
         }
         .jobs-header {
-          margin-bottom: 28px;
-          max-width: 720px;
+          margin-bottom: 52px;
+          max-width: 900px;
         }
         .section-pill {
           display: inline-flex;
@@ -131,7 +131,7 @@ export default function CareersJobs() {
           font-size: 12px;
           font-weight: 500;
           color: var(--body);
-          margin-bottom: 20px;
+          margin-bottom: 32px;
         }
         .section-pill .dot {
           width: 6px;
@@ -142,41 +142,44 @@ export default function CareersJobs() {
         .jobs-header h2 {
           margin: 0;
           font-family: 'Poppins', sans-serif;
-          font-size: 40px;
-          line-height: 50px;
-          font-weight: 600;
+          font-size: 56px;
+          line-height: 64px;
+          font-weight: 500;
+          letter-spacing: -0.02em;
           color: var(--heading);
         }
         .jobs-header .blue-accent {
-          display: block;
           color: var(--primary);
         }
-        .jobs-title-line {
-          display: block;
-        }
+
+        /* Toolbar: wide rounded search + segmented type filter. */
         .jobs-toolbar {
           display: flex;
           align-items: center;
-          justify-content: space-between;
-          gap: 16px;
-          margin-bottom: 8px;
-          flex-wrap: wrap;
+          gap: 14px;
+          margin-bottom: 36px;
         }
         .jobs-search {
-          flex: 1 1 320px;
-          max-width: 520px;
+          flex: 1 1 auto;
+          min-width: 0;
           display: flex;
           align-items: center;
-          gap: 12px;
-          height: 52px;
-          padding: 0 18px;
-          border: 1px solid var(--border);
-          border-radius: 14px;
+          gap: 14px;
+          height: 54px;
+          padding: 0 24px;
+          border: 1.5px solid #E8ECF2;
+          border-radius: 999px;
           background: #FFFFFF;
-          color: var(--muted);
+          color: #94A3B8;
+          transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .jobs-search:focus-within {
+          border-color: #9EC5FF;
+          box-shadow: 0 0 0 4px rgba(52, 136, 255, 0.08);
         }
         .jobs-search input {
           flex: 1;
+          min-width: 0;
           border: 0;
           outline: none;
           font: inherit;
@@ -184,82 +187,99 @@ export default function CareersJobs() {
           color: var(--heading);
           background: transparent;
         }
+        .jobs-search input::placeholder {
+          color: #94A3B8;
+        }
         .jobs-filters {
+          flex: 0 0 auto;
           display: inline-flex;
           align-items: center;
-          gap: 4px;
-          padding: 4px;
+          gap: 2px;
+          height: 54px;
+          padding: 3px;
+          box-sizing: border-box;
           border-radius: 999px;
-          background: #F4F6FA;
-          border: 1px solid #E8ECF2;
+          background: #FFFFFF;
+          border: 1.5px solid #E8ECF2;
         }
         .jobs-filter {
           appearance: none;
           border: 0;
           background: transparent;
-          color: var(--body);
+          color: #94A3B8;
           font-family: 'Poppins', sans-serif;
-          font-size: 13px;
-          font-weight: 500;
+          font-size: 15px;
+          font-weight: 400;
           line-height: 1;
-          padding: 12px 16px;
+          height: 100%;
+          padding: 0 18px;
           border-radius: 999px;
           cursor: pointer;
           white-space: nowrap;
+          transition: background-color 0.25s ease, color 0.25s ease;
+        }
+        .jobs-filter:hover {
+          color: var(--heading);
         }
         .jobs-filter.is-active {
           background: var(--primary);
           color: #FFFFFF;
         }
+
+        /* Rows: category | title + meta | Apply button. */
         .jobs-list {
           display: flex;
           flex-direction: column;
         }
         .job-row {
           display: grid;
-          grid-template-columns: 140px minmax(0, 1fr) auto;
-          gap: 24px;
-          align-items: center;
-          padding: 28px 0;
-          border-bottom: 1px solid var(--border);
+          grid-template-columns: 160px minmax(0, 1fr) auto;
+          column-gap: 24px;
+          align-items: start;
+          padding: 36px 0 34px;
+          border-bottom: 1px solid #EEF1F5;
         }
         .job-row:last-child {
-          border-bottom: 1px solid var(--border);
+          border-bottom: 1px solid #EEF1F5;
         }
         .job-category {
+          padding-top: 4px;
           font-family: 'Poppins', sans-serif;
-          font-size: 14px;
-          font-weight: 600;
+          font-size: 16px;
+          line-height: 22px;
+          font-weight: 400;
           color: var(--primary);
         }
         .job-copy h3 {
-          margin: 0 0 10px;
+          margin: 0 0 40px;
           font-family: 'Poppins', sans-serif;
-          font-size: 20px;
-          line-height: 28px;
-          font-weight: 600;
+          font-size: 22px;
+          line-height: 30px;
+          font-weight: 400;
           color: var(--heading);
         }
         .job-meta {
           display: flex;
           flex-wrap: wrap;
-          gap: 18px;
-          color: var(--body);
-          font-size: 14px;
+          gap: 12px 48px;
+          color: #94A3B8;
+          font-size: 15px;
+          line-height: 22px;
         }
         .job-meta span {
           display: inline-flex;
           align-items: center;
-          gap: 8px;
+          gap: 10px;
         }
         .job-meta img {
-          width: 16px;
-          height: 16px;
+          width: 18px;
+          height: 18px;
           object-fit: contain;
           flex-shrink: 0;
         }
         .job-action {
           justify-self: end;
+          align-self: center;
         }
         .jobs-empty {
           text-align: center;
@@ -272,13 +292,20 @@ export default function CareersJobs() {
         }
         @media (max-width: 900px) {
           .jobs-header h2 {
-            font-size: 30px;
+            font-size: 32px;
             line-height: 40px;
+          }
+          .jobs-toolbar {
+            flex-direction: column;
+            align-items: stretch;
           }
           .job-row {
             grid-template-columns: 1fr;
             gap: 12px;
             padding: 24px 0;
+          }
+          .job-copy h3 {
+            margin-bottom: 14px;
           }
           .job-action {
             justify-self: start;
