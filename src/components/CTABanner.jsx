@@ -19,6 +19,8 @@ export default function CTABanner({
   title = DEFAULT_COPY.title,
   titleAccent = DEFAULT_COPY.titleAccent,
   body = DEFAULT_COPY.body,
+  primaryLabel = 'Discuss Your Challenge',
+  secondaryLabel = 'Explore Solutions',
   className = '',
 }) {
   return (
@@ -41,11 +43,13 @@ export default function CTABanner({
             <p className="banner-body">{body}</p>
             <div className="banner-actions">
               <Button variant="type1" size="hero" onClick={onDiscussChallenge} className="banner-btn-primary">
-                Discuss Your Challenge
+                {primaryLabel}
               </Button>
-              <Button variant="type2" size="hero" onClick={onExploreSolutions} className="banner-btn-secondary">
-                Explore Solutions
-              </Button>
+              {secondaryLabel ? (
+                <Button variant="type2" size="hero" onClick={onExploreSolutions} className="banner-btn-secondary">
+                  {secondaryLabel}
+                </Button>
+              ) : null}
             </div>
           </div>
         </div>

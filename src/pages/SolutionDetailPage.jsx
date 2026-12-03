@@ -7,6 +7,7 @@ import Footer from '../components/Footer';
 import DemoModal from '../components/DemoModal';
 import CTABanner from '../components/CTABanner';
 import SolutionDetail from '../components/solutions/SolutionDetail';
+import DataIntelligence from '../components/solutions/DataIntelligence';
 import { getSolutionById } from '../data/solutions';
 import { scrollToElement } from '../utils/scroll';
 import useScrollReveal from '../hooks/useScrollReveal';
@@ -53,20 +54,31 @@ export default function SolutionDetailPage() {
       <Navbar onRequestDemo={() => setModalOpen(true)} />
 
       <main>
-        <SolutionDetail
-          solution={solution}
-          onDiscussChallenge={() => setModalOpen(true)}
-          onExploreCapabilities={() => {
-            const cases = document.querySelector('.sol-cases');
-            const caps = document.querySelector('.sol-capabilities');
-            const showcase = document.querySelector('.sol-showcase');
-            const target =
-              solution.secondaryCtaTarget === 'cases'
-                ? cases
-                : caps || showcase;
-            if (target) scrollToElement(target, { offset: -90 });
-          }}
-        />
+        {solution.layout === 'data-intelligence' ? (
+          <DataIntelligence
+            solution={solution}
+            onDiscuss={() => setModalOpen(true)}
+            onExploreCapabilities={() => {
+              const target = document.getElementById('capabilities');
+              if (target) scrollToElement(target, { offset: -90 });
+            }}
+          />
+        ) : (
+          <SolutionDetail
+            solution={solution}
+            onDiscussChallenge={() => setModalOpen(true)}
+            onExploreCapabilities={() => {
+              const cases = document.querySelector('.sol-cases');
+              const caps = document.querySelector('.sol-capabilities');
+              const showcase = document.querySelector('.sol-showcase');
+              const target =
+                solution.secondaryCtaTarget === 'cases'
+                  ? cases
+                  : caps || showcase;
+              if (target) scrollToElement(target, { offset: -90 });
+            }}
+          />
+        )}
         <CTABanner
           onDiscussChallenge={() => setModalOpen(true)}
           onExploreSolutions={() => navigate('/')}

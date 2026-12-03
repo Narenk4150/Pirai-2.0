@@ -21,6 +21,7 @@ const PAGE_ROUTES = {
   'intelligent-automation': '/solutions/intelligent-automation',
   'enterprise-solutions': '/solutions/enterprise-solutions',
   'cloud-platforms': '/solutions/cloud-platforms',
+  'data-intelligence': '/solutions/data-intelligence',
 };
 
 const SECTION_TARGETS = new Set([

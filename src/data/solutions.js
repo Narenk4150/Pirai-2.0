@@ -567,6 +567,204 @@ export const SOLUTIONS = [
     },
     caseStudyIds: ['insurance-claims', 'urban-cooperative-banks', 'predictive-quality'],
   },
+  {
+    id: 'data-intelligence',
+    layout: 'data-intelligence',
+    aliases: ['data-insights', 'data-&-insights', 'data-&-intelligence', 'data-operational-intelligence'],
+    navLabels: ['Data & Insights', 'Data & Intelligence', 'Data & Operational Intelligence'],
+    pill: 'Data & Operational Intelligence',
+    heroTitle: 'Turn Enterprise Data Into',
+    heroAccent: 'Operational Intelligence',
+    lead:
+      'Connect, manage and make sense of enterprise data to improve visibility, strengthen operations and support better business decisions.',
+    primaryCta: 'Discuss Your Data Strategy',
+    secondaryCta: 'Explore Our Capabilities',
+    challenges: {
+      pill: 'The Business Challenge',
+      titleBefore: 'Your Data Has Value.',
+      titleAccent: 'Make It Work Together.',
+      lead:
+        'Most enterprises are not short of data. The difficulty is bringing it together, keeping it dependable and putting it in front of the people who run the business.',
+      items: [
+        {
+          icon: 'unplug',
+          title: 'Disconnected Data',
+          body: 'Information spread across multiple systems and databases.',
+        },
+        {
+          icon: 'eye-off',
+          title: 'Limited Visibility',
+          body: 'Difficulty accessing a unified view of business operations.',
+        },
+        {
+          icon: 'server',
+          title: 'Legacy Data Systems',
+          body: 'Existing data environments that are difficult to maintain or modernize.',
+        },
+        {
+          icon: 'layers',
+          title: 'Complex Data Management',
+          body: 'Challenges in maintaining reliable, accessible and usable data.',
+        },
+      ],
+    },
+    capabilities: {
+      pill: 'Capabilities',
+      titleBefore: 'Build a Stronger Foundation for',
+      titleAccent: 'Data-Driven Operations',
+      lead:
+        'From connecting data sources to keeping critical databases available, Pirai supports the data foundations enterprise operations rely on.',
+      items: [
+        {
+          icon: 'git-merge',
+          title: 'Data Integration & Migration',
+          body: 'Connect data environments and support database migration across platforms.',
+          tags: ['Integration', 'Migration'],
+        },
+        {
+          icon: 'database-zap',
+          title: 'Database Modernization',
+          body: 'Modernize legacy databases and improve the scalability and reliability of data environments.',
+          tags: ['Legacy', 'Scalability'],
+        },
+        {
+          icon: 'copy',
+          title: 'Data Replication & High Availability',
+          body: 'Support data replication, active-active and active-passive database architectures.',
+          tags: ['Active-Active', 'Active-Passive'],
+        },
+        {
+          icon: 'shield-check',
+          title: 'Disaster Recovery & Business Continuity',
+          body: 'Design standby database environments, failover and recovery strategies.',
+          tags: ['Standby', 'Failover'],
+        },
+        {
+          icon: 'boxes',
+          title: 'Data Platforms & Technologies',
+          body: 'Work with data technologies such as Informatica, Hadoop and Databricks.',
+          tags: ['Informatica', 'Hadoop', 'Databricks'],
+        },
+        {
+          icon: 'chart-column',
+          title: 'Data Analytics & Operational Visibility',
+          body: 'Help organizations make better use of their data through reporting, analytics and operational insights.',
+          tags: ['Reporting', 'Analytics'],
+        },
+      ],
+    },
+    process: {
+      pill: 'Our Approach',
+      titleBefore: 'From Complex Data Environments',
+      titleAccent: 'to Connected Operations',
+      lead:
+        'A structured path that starts with how your data environment works today and ends with data your teams can use.',
+      steps: [
+        {
+          number: '01',
+          icon: 'search',
+          title: 'Assess',
+          body: 'Understand existing data environments, systems and business requirements.',
+        },
+        {
+          number: '02',
+          icon: 'workflow',
+          title: 'Integrate',
+          body: 'Connect relevant data sources and plan migration or integration.',
+        },
+        {
+          number: '03',
+          icon: 'refresh',
+          title: 'Modernize',
+          body: 'Improve database architecture, availability and reliability.',
+        },
+        {
+          number: '04',
+          icon: 'lightbulb',
+          title: 'Enable Insights',
+          body: 'Make data more accessible for reporting, analysis and operational decisions.',
+        },
+      ],
+    },
+    technologies: {
+      pill: 'Technology Ecosystem',
+      titleBefore: 'Technologies That Power',
+      titleAccent: 'Your Data Environment',
+      lead:
+        'Pirai works across the data platforms, databases and cloud environments enterprises already depend on.',
+      // To show official marks, add `logo: '/images/Services/Data Intelligence/logos/<file>.svg'`
+      // to an item. Without a logo the tile renders a neutral monogram.
+      groups: [
+        {
+          icon: 'boxes',
+          title: 'Data Platforms',
+          body: 'Integration, processing and analytics',
+          items: [
+            { name: 'Informatica', mark: 'In' },
+            { name: 'Hadoop', mark: 'Hd' },
+            { name: 'Databricks', mark: 'Db' },
+          ],
+        },
+        {
+          icon: 'database',
+          title: 'Databases',
+          body: 'Relational and document databases',
+          items: [
+            { name: 'Oracle', mark: 'Or' },
+            { name: 'PostgreSQL', mark: 'Pg' },
+            { name: 'MySQL', mark: 'My' },
+            { name: 'Microsoft SQL Server', mark: 'SQL' },
+            { name: 'MongoDB', mark: 'Mg' },
+          ],
+        },
+        {
+          icon: 'cloud',
+          title: 'Cloud Environments',
+          body: 'Public cloud data platforms',
+          items: [
+            { name: 'AWS', mark: 'AWS' },
+            { name: 'Azure', mark: 'Az' },
+            { name: 'Google Cloud', mark: 'GC' },
+          ],
+        },
+      ],
+    },
+    outcomes: {
+      pill: 'Business Outcomes',
+      titleBefore: 'Make Data a Driver of',
+      titleAccent: 'Better Business Decisions',
+      items: [
+        {
+          icon: 'unlock',
+          title: 'Better Data Accessibility',
+          body: 'Make the right data easier to reach for the teams and systems that need it.',
+        },
+        {
+          icon: 'scan-eye',
+          title: 'Improved Operational Visibility',
+          body: 'Bring a clearer, more unified view of operations across the business.',
+        },
+        {
+          icon: 'shield-check',
+          title: 'Reliable Data Environments',
+          body: 'Build data environments designed for availability, recovery and continuity.',
+        },
+        {
+          icon: 'compass',
+          title: 'More Informed Decision-Making',
+          body: 'Give leaders and operational teams data they can act on with confidence.',
+        },
+      ],
+    },
+    ctaBanner: {
+      title: 'Ready to Get More Value',
+      titleAccent: 'From Your Data?',
+      body: "Let's build a data foundation that supports your business operations and future growth.",
+      primaryLabel: 'Talk to Our Experts',
+      secondaryLabel: null,
+      className: 'cta-banner-section--data',
+    },
+  },
 ];
 
 export function getSolutionById(slug) {
