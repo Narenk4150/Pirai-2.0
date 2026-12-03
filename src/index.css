@@ -202,26 +202,51 @@ h3.row-title {
   -webkit-backdrop-filter: none;
 }
 
-/* Glass layer: extends below the bar and fades out, so the frosted area
-   blends into the page instead of ending in a hard line. */
+/* Glass layer: solid frosted glass behind the logo and links (so they stay
+   readable over any content), then a long, eased 72px feather below the
+   112px bar so the glass melts into the page with no visible edge.
+   Layer height = 112 + 72 = 184px; the fade starts at ~96px (52%).
+   Saturation is kept low so the tint under the glass matches the page
+   colour just below it. */
 .custom-glass-navbar-header::before {
   content: '';
   position: absolute;
-  inset: 0 0 -48px 0;
+  inset: 0 0 -72px 0;
   z-index: -1;
   pointer-events: none;
   opacity: var(--nav-fade, 0);
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.62) 0%,
-    rgba(255, 255, 255, 0.5) 55%,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(255, 255, 255, 0.82) 52%,
+    rgba(255, 255, 255, 0.58) 66%,
+    rgba(255, 255, 255, 0.28) 80%,
+    rgba(255, 255, 255, 0.08) 92%,
     rgba(255, 255, 255, 0) 100%
   );
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 45%, rgba(0, 0, 0, 0.55) 70%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 0%, #000 45%, rgba(0, 0, 0, 0.55) 70%, transparent 100%);
-  transition: opacity 0.15s linear;
+  backdrop-filter: blur(32px) saturate(135%);
+  -webkit-backdrop-filter: blur(32px) saturate(135%);
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    #000 0%,
+    #000 52%,
+    rgba(0, 0, 0, 0.82) 62%,
+    rgba(0, 0, 0, 0.55) 72%,
+    rgba(0, 0, 0, 0.3) 82%,
+    rgba(0, 0, 0, 0.1) 92%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    180deg,
+    #000 0%,
+    #000 52%,
+    rgba(0, 0, 0, 0.82) 62%,
+    rgba(0, 0, 0, 0.55) 72%,
+    rgba(0, 0, 0, 0.3) 82%,
+    rgba(0, 0, 0, 0.1) 92%,
+    transparent 100%
+  );
+  transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .custom-glass-navbar-header.is-menu-open {
