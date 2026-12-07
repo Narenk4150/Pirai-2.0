@@ -1,10 +1,5 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import React, { useEffect, useRef, useState } from 'react';
 import { ABOUT_ASSETS } from '../../data/aboutAssets';
-import { prefersReducedMotion } from '../../utils/motion';
-
-gsap.registerPlugin(ScrollTrigger);
 
 const CARDS = [
   {
@@ -43,13 +38,11 @@ function progressToIndex(progress) {
 export default function WhyDifferent() {
   const sectionRef = useRef(null);
   const pinRef = useRef(null);
-  const activeRef = useRef(0);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [hoverIndex, setHoverIndex] = useState(null);
+  const [scrollMode, setScrollMode] = useState(false);
   const [isDesktop, setIsDesktop] = useState(true);
 
-  const displayIndex = hoverIndex !== null ? hoverIndex : activeIndex;
-
+  // Desktop layout (cards in a row) vs stacked mobile layout.
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 991px)');
     const sync = () => setIsDesktop(mq.matches);
@@ -58,86 +51,63 @@ export default function WhyDifferent() {
     return () => mq.removeEventListener('change', sync);
   }, []);
 
-  useLayoutEffect(() => {
-    if (prefersReducedMotion() || !isDesktop) {
+  // Scroll-driven sticky mode: the section stays fixed while each card opens in turn.
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 991px) and (min-height: 600px) and (prefers-reduced-motion: no-preference)');
+    const sync = () => setScrollMode(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  useEffect(() => {
+    if (!scrollMode) {
       setActiveIndex(0);
-      activeRef.current = 0;
       return undefined;
     }
-
-    const section = sectionRef.current;
-    const pinTarget = pinRef.current;
-    if (!section || !pinTarget) return undefined;
-
-    setActiveIndex(0);
-    activeRef.current = 0;
-
-    const applyIndex = (next) => {
-      if (activeRef.current === next) return;
-      activeRef.current = next;
-      setActiveIndex(next);
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const section = sectionRef.current;
+      const pin = pinRef.current;
+      if (!section || !pin) return;
+      const travel = section.offsetHeight - pin.offsetHeight;
+      if (travel <= 0) return;
+      const progress = Math.min(1, Math.max(0, -section.getBoundingClientRect().top / travel));
+      setActiveIndex(progressToIndex(progress));
     };
-
-    // ~1 viewport of scroll per card while pinned, then release to next section.
-    const scrollPerCard = () => Math.max(720, Math.round(window.innerHeight * 0.95));
-
-    const trigger = ScrollTrigger.create({
-      id: 'why-different-cards',
-      trigger: section,
-      pin: pinTarget,
-      pinSpacing: true,
-      anticipatePin: 1,
-      invalidateOnRefresh: true,
-      // Pin the full-viewport frame; the content inside is laid out to fit
-      // below the fixed navbar at any desktop height.
-      start: 'top top',
-      end: () => `+=${scrollPerCard() * CARDS.length}`,
-      // Snap to each card band (0 / 1/3 / 2/3 / 1) so one card opens per scroll step.
-      snap: {
-        snapTo: 1 / CARDS.length,
-        duration: { min: 0.1, max: 0.28 },
-        delay: 0.02,
-        ease: 'power1.out',
-      },
-      onUpdate: (self) => {
-        applyIndex(progressToIndex(self.progress));
-      },
-      onEnter: () => applyIndex(0),
-      onEnterBack: () => applyIndex(CARDS.length - 1),
-      onLeave: () => applyIndex(CARDS.length - 1),
-      onLeaveBack: () => applyIndex(0),
-      onRefresh: (self) => {
-        applyIndex(progressToIndex(self.progress));
-      },
-    });
-
-    const refresh = () => ScrollTrigger.refresh();
-    const raf = window.requestAnimationFrame(refresh);
-    const t1 = window.setTimeout(refresh, 120);
-    const t2 = window.setTimeout(refresh, 480);
-    window.addEventListener('load', refresh);
-
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
     return () => {
-      window.cancelAnimationFrame(raf);
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-      window.removeEventListener('load', refresh);
-      trigger.kill();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (raf) window.cancelAnimationFrame(raf);
     };
-  }, [isDesktop]);
+  }, [scrollMode]);
 
-  const handleEnter = (index) => {
-    if (!isDesktop || prefersReducedMotion()) return;
-    setHoverIndex(index);
-  };
-
-  const handleLeave = () => {
-    if (!isDesktop || prefersReducedMotion()) return;
-    setHoverIndex(null);
+  // Clicking a card scrolls to the point where that card is open.
+  const goToCard = (index) => {
+    if (!scrollMode) return;
+    const section = sectionRef.current;
+    const pin = pinRef.current;
+    if (!section || !pin) return;
+    const travel = section.offsetHeight - pin.offsetHeight;
+    const target = window.scrollY + section.getBoundingClientRect().top
+      + travel * ((index + 0.5) / CARDS.length);
+    const lenis = window.__piraiLenis;
+    if (lenis) lenis.scrollTo(target, { duration: 0.9 });
+    else window.scrollTo({ top: target, behavior: 'smooth' });
   };
 
   return (
-    <section className="why-different-section" ref={sectionRef}>
+    <section
+      className={`why-different-section${scrollMode ? ' is-scroll-mode' : ''}`}
+      ref={sectionRef}
+    >
       <div className="why-diff-pin" ref={pinRef}>
         <div className="container">
           <div className="why-diff-header">
@@ -151,24 +121,15 @@ export default function WhyDifferent() {
             </h2>
           </div>
 
-          <div
-            className={`why-diff-grid${isDesktop ? ' is-desktop' : ''}`}
-            onMouseLeave={handleLeave}
-          >
+          <div className={`why-diff-grid${isDesktop ? ' is-desktop' : ''}`}>
             {CARDS.map(({ title, titleKey, text, icon, photo }, index) => {
-              const reduced = prefersReducedMotion();
-              const isActive = !isDesktop
-                ? true
-                : reduced
-                  ? index === 0
-                  : index === displayIndex;
+              const isActive = !isDesktop ? true : index === activeIndex;
 
               return (
                 <article
                   key={titleKey || title}
                   className={`why-diff-card${isActive ? ' is-active' : ''}`}
-                  onMouseEnter={() => handleEnter(index)}
-                  onFocus={() => handleEnter(index)}
+                  onClick={() => goToCard(index)}
                 >
                   <div className="why-diff-icon">
                     <img src={icon} alt="" width={100} height={100} draggable={false} />
@@ -190,6 +151,9 @@ export default function WhyDifferent() {
           </div>
         </div>
       </div>
+      {scrollMode ? (
+        <div className="why-diff-spacer" style={{ height: `${CARDS.length * 60}vh` }} aria-hidden="true" />
+      ) : null}
 
       <style>{`
         .why-different-section {
@@ -200,8 +164,13 @@ export default function WhyDifferent() {
         .why-diff-pin {
           padding: 80px 0;
           background: #FFFFFF;
-          will-change: transform;
         }
+        .why-different-section.is-scroll-mode .why-diff-pin {
+          position: sticky;
+          top: 0;
+          z-index: 1;
+        }
+        .why-different-section.is-scroll-mode .why-diff-card { cursor: pointer; }
         .why-diff-header {
           margin-bottom: 48px;
         }
@@ -331,7 +300,7 @@ export default function WhyDifferent() {
 
         /* Desktop pinned frame: exactly one viewport tall, content centred
            below the fixed navbar so all three cards stay fully visible. */
-        @media (min-width: 991px) and (prefers-reduced-motion: no-preference) {
+        @media (min-width: 991px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
           .why-diff-pin {
             height: 100vh;
             height: 100svh;

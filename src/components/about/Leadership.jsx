@@ -170,10 +170,10 @@ export default function Leadership() {
             </span>
             <div className="leader-arrows">
               <button type="button" className="leader-arrow" onClick={() => go(-1)} aria-label="Previous leader">
-                <ChevronLeft size={18} strokeWidth={2.25} />
+                <ChevronLeft size={18} strokeWidth={2} />
               </button>
               <button type="button" className="leader-arrow" onClick={() => go(1)} aria-label="Next leader">
-                <ChevronRight size={18} strokeWidth={2.25} />
+                <ChevronRight size={18} strokeWidth={2} />
               </button>
             </div>
           </div>
@@ -424,20 +424,25 @@ export default function Leadership() {
         .leader-arrows { display: flex; gap: 10px; }
 
         .leader-arrow {
-          width: 40px;
-          height: 40px;
+          width: 44px;
+          height: 44px;
           border-radius: 50%;
-          border: 0;
-          background: var(--heading, #0F172A);
-          color: #fff;
-          display: inline-flex;
+          background: #FFFFFF;
+          border: 1px solid #9CC2FF;
+          color: #3488FF;
+          display: flex;
           align-items: center;
           justify-content: center;
           cursor: pointer;
-          transition: background-color .2s ease, transform .2s ease;
+          flex-shrink: 0;
+          transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
         }
 
-        .leader-arrow:hover { background: var(--primary); transform: translateY(-1px); }
+        .leader-arrow:hover {
+          background: #3488FF;
+          border-color: #3488FF;
+          color: #FFFFFF;
+        }
         .leader-arrow:focus-visible,
         .leader-photo-link:focus-visible,
         .social-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
