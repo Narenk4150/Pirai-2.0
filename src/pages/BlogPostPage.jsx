@@ -1,3 +1,4 @@
+import { ArrowRight } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
@@ -24,6 +25,71 @@ function toTitleCase(label = '') {
  * drive the Contents sidebar); older posts with a plain `body` array render
  * as a single untitled block with no sidebar entries.
  */
+/** One list item: "Label: text", or "Label text" when the text continues the sentence. */
+function ListItem({ item }) {
+  if (!item.label) return <li>{item.text}</li>;
+  const continues = /^[a-z(]/.test(item.text || '');
+  return (
+    <li>
+      <strong>{item.label}</strong>
+      {continues ? ' ' : ': '}
+      {item.text}
+    </li>
+  );
+}
+
+/** Ordered article content imported from the original blog. */
+function ArticleBlock({ block }) {
+  switch (block.type) {
+    case 'p':
+      return <p>{block.text}</p>;
+    case 'h3':
+      return <h3>{block.text}</h3>;
+    case 'ul':
+    case 'ol': {
+      const List = block.type;
+      return (
+        <List>
+          {block.items.map((item, i) => (
+            <ListItem key={i} item={item} />
+          ))}
+        </List>
+      );
+    }
+    case 'img':
+      return (
+        <div className="bp-inline-media">
+          <img src={block.src} alt={block.alt || ''} loading="lazy" decoding="async" />
+        </div>
+      );
+    case 'table':
+      return (
+        <div className="bp-table-wrap">
+          <table className="bp-table">
+            <thead>
+              <tr>
+                {block.head.map((cell, i) => (
+                  <th key={i}>{cell}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {block.rows.map((row, r) => (
+                <tr key={r}>
+                  {row.map((cell, i) => (
+                    <td key={i}>{cell}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    default:
+      return null;
+  }
+}
+
 function getSections(post) {
   if (post.sections?.length) return post.sections;
   return [{ id: 'article', heading: null, paragraphs: post.body || [] }];
@@ -148,6 +214,9 @@ export default function BlogPostPage() {
               {sections.map((section) => (
                 <section key={section.id} id={section.id} className="bp-section">
                   {section.heading ? <h2>{section.heading}</h2> : null}
+                  {(section.blocks || []).map((block, i) => (
+                    <ArticleBlock key={i} block={block} />
+                  ))}
                   {(section.paragraphs || []).map((paragraph) => (
                     <p key={paragraph.slice(0, 48)}>{paragraph}</p>
                   ))}
@@ -208,6 +277,7 @@ export default function BlogPostPage() {
                     </div>
                     <Link to={`/blog/${item.id}`} className="bp-card-cta">
                       Read More
+                      <ArrowRight size={18} strokeWidth={2} className="bp-card-cta-icon" aria-hidden="true" />
                     </Link>
                   </article>
                 ))}
@@ -290,13 +360,12 @@ export default function BlogPostPage() {
         .bp-dot { width: 4px; height: 4px; border-radius: 50%; background: #CBD5E1; }
 
         .bp-hero-media {
-          height: 560px;
           margin: 100px 0 96px;
           border-radius: 24px;
           overflow: hidden;
-          background: #0F172A;
+          background: #F4F6FA;
         }
-        .bp-hero-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .bp-hero-media img { width: 100%; height: auto; max-height: 620px; object-fit: contain; display: block; }
 
         /* ---- Body: contents | article ---- */
         .bp-body {
@@ -354,19 +423,37 @@ export default function BlogPostPage() {
           font-weight: 500;
           color: var(--heading);
         }
-        .bp-section p { margin: 0 0 32px; }
+        .bp-section p { margin: 0 0 16px; }
         .bp-section p:last-child { margin-bottom: 0; }
-        .bp-section ul { margin: 0; padding-left: 21px; }
+        .bp-section ul,
+        .bp-section ol { margin: 0 0 16px; padding-left: 21px; display: grid; gap: 8px; }
+        .bp-section ul:last-child,
+        .bp-section ol:last-child { margin-bottom: 0; }
+        .bp-section h3 {
+          margin: 24px 0 12px;
+          font-size: 17px;
+          line-height: 25px;
+          font-weight: 600;
+          color: var(--heading);
+        }
+        .bp-section h2 + h3 { margin-top: 0; }
+        .bp-table-wrap { margin: 8px 0 20px; overflow-x: auto; border: 1px solid #E2E8F0; border-radius: 12px; }
+        .bp-table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 19px; }
+        .bp-table th { padding: 10px 14px; background: #F4F8FF; text-align: left; font-weight: 600; color: var(--heading); }
+        .bp-table td { padding: 10px 14px; border-top: 1px solid #E2E8F0; color: #475569; vertical-align: top; }
         .bp-section li::marker { font-size: 0.75em; }
         .bp-section strong { font-weight: 600; color: #334155; }
+        /* Diagrams and screenshots: shown whole, inside a padded panel. */
         .bp-inline-media {
-          height: 240px;
-          margin-top: 32px;
-          border-radius: 24px;
-          overflow: hidden;
-          background: #0F172A;
+          margin: 24px 0;
+          padding: 16px;
+          border-radius: 20px;
+          background: #F4F6FA;
+          display: flex;
+          justify-content: center;
         }
-        .bp-inline-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .bp-inline-media:last-child { margin-bottom: 0; }
+        .bp-inline-media img { max-width: 100%; max-height: 560px; width: auto; height: auto; border-radius: 12px; display: block; }
 
         /* ---- Keep reading / Featured News ---- */
         .bp-related { padding: 16px 0 96px; }
@@ -434,6 +521,7 @@ export default function BlogPostPage() {
           display: flex;
           align-items: center;
           justify-content: center;
+          gap: 8px;
           height: 48px;
           margin-top: 24px;
           border-radius: 6px;
@@ -445,13 +533,15 @@ export default function BlogPostPage() {
           transition: background-color .2s ease, color .2s ease;
         }
         .bp-card-cta:hover { background: var(--primary); color: #fff; }
+        .bp-card-cta-icon { transition: transform .2s ease; }
+        .bp-card-cta:hover .bp-card-cta-icon { transform: translateX(4px); }
 
         @media (max-width: 990px) {
           .bp { padding-top: 140px; }
           .bp-head, .bp-body { grid-template-columns: 1fr; }
           .bp-pill { margin-bottom: 20px; }
           .bp-head h1 { font-size: 32px; line-height: 40px; }
-          .bp-hero-media { height: 360px; margin: 48px 0 56px; }
+          .bp-hero-media { margin: 48px 0 56px; }
           .bp-toc { position: static; max-width: none; margin-bottom: 40px; }
           .bp-toc-label { margin-bottom: 16px; }
           .bp-grid { grid-template-columns: 1fr 1fr; padding: 0; }
@@ -459,7 +549,7 @@ export default function BlogPostPage() {
         }
         @media (max-width: 640px) {
           .bp-meta { flex-direction: column; align-items: flex-start; }
-          .bp-hero-media { height: 240px; }
+          .bp-hero-media { margin: 32px 0 40px; }
           .bp-grid { grid-template-columns: 1fr; }
         }
       `}</style>

@@ -1,12 +1,49 @@
-import React from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ABOUT_ASSETS } from '../../data/aboutAssets';
 import { LEADERS, getLeaderInitials } from '../../data/leaders';
 
 const PROFILE_ICON = ABOUT_ASSETS.leaderIcons.profile;
 const LINKEDIN_ICON = ABOUT_ASSETS.leaderIcons.linkedin;
+const COUNT = LEADERS.length;
+const AUTOPLAY_MS = 5000;
+
+/** Signed distance from the active card, wrapped so the carousel loops. */
+function getOffset(index, active) {
+  let offset = (index - active) % COUNT;
+  if (offset > COUNT / 2) offset -= COUNT;
+  if (offset < -COUNT / 2) offset += COUNT;
+  return offset;
+}
 
 export default function Leadership() {
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const prevOffsets = useRef(LEADERS.map((_, index) => getOffset(index, 0)));
+  const touchStartX = useRef(null);
+
+  const go = useCallback((step) => {
+    setActive((current) => (current + step + COUNT) % COUNT);
+  }, []);
+
+  // Gentle autoplay, paused on hover/focus and for reduced-motion users.
+  useEffect(() => {
+    if (paused) return undefined;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const timer = window.setTimeout(() => go(1), AUTOPLAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [active, paused, go]);
+
+  const offsets = LEADERS.map((_, index) => getOffset(index, active));
+  // Cards that wrap from one edge to the other jump without animating.
+  const jumps = offsets.map((offset, index) => Math.abs(offset - prevOffsets.current[index]) > 1);
+  useEffect(() => {
+    prevOffsets.current = offsets;
+  });
+
+  const progress = ((active + 1) / COUNT) * 100;
+
   return (
     <section className="leadership-section" id="leadership">
       <div className="container">
@@ -20,9 +57,38 @@ export default function Leadership() {
             Meet the team accountable for Pirai’s direction and delivery.
           </p>
         </div>
+      </div>
 
-        <div className="leadership-grid">
+      <div
+        className="leader-carousel"
+        data-reveal
+        data-reveal-y="22"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onFocus={() => setPaused(true)}
+        onBlur={() => setPaused(false)}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowLeft') go(-1);
+          if (event.key === 'ArrowRight') go(1);
+        }}
+        role="region"
+        aria-roledescription="carousel"
+        aria-label="Leadership team"
+      >
+        <div
+          className="leader-stage"
+          onTouchStart={(event) => { touchStartX.current = event.touches[0].clientX; }}
+          onTouchEnd={(event) => {
+            if (touchStartX.current == null) return;
+            const dx = event.changedTouches[0].clientX - touchStartX.current;
+            touchStartX.current = null;
+            if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
+          }}
+        >
           {LEADERS.map((person, index) => {
+            const offset = offsets[index];
+            const isActive = offset === 0;
+            const hidden = Math.abs(offset) > 2;
             const profileTo = `/profile/${person.slug}`;
             const linkedinHref = person.linkedin && person.linkedin !== '#'
               ? person.linkedin
@@ -31,48 +97,86 @@ export default function Leadership() {
             return (
               <article
                 key={person.slug}
-                className="leader-card"
-                data-reveal
-                data-reveal-delay={0.06 * ((index % 4) + 1)}
-                data-reveal-y="22"
+                className={`leader-slide${isActive ? ' is-active' : ''}${jumps[index] ? ' no-anim' : ''}`}
+                style={{
+                  '--sgn': Math.sign(offset),
+                  '--abs': Math.abs(offset),
+                }}
+                aria-hidden={hidden}
+                aria-label={`${index + 1} of ${COUNT}: ${person.name}`}
               >
-                <Link to={profileTo} className="leader-photo" aria-label={`View ${person.name} profile`}>
-                  {person.photo ? (
-                    <img src={person.photo} alt={person.name} />
+                <div className="leader-photo">
+                  {isActive ? (
+                    <Link to={profileTo} className="leader-photo-link" aria-label={`View ${person.name} profile`}>
+                      {person.photo ? <img src={person.photo} alt={person.name} /> : <span>{getLeaderInitials(person.name)}</span>}
+                    </Link>
                   ) : (
-                    <span>{getLeaderInitials(person.name)}</span>
+                    <button
+                      type="button"
+                      className="leader-photo-link"
+                      onClick={() => setActive(index)}
+                      tabIndex={hidden ? -1 : 0}
+                      aria-label={`Show ${person.name}`}
+                    >
+                      {person.photo ? <img src={person.photo} alt="" /> : <span>{getLeaderInitials(person.name)}</span>}
+                    </button>
                   )}
-                </Link>
-
-                <div className="leader-details">
-                  <Link to={profileTo} className="leader-copy">
-                    <h3>{person.name}</h3>
-                    <p>{person.role}</p>
-                  </Link>
 
                   <div className="leader-socials">
                     <Link
                       to={profileTo}
-                      className="social-btn social-btn-profile"
+                      className="social-btn"
                       aria-label={`View ${person.name} profile`}
+                      tabIndex={isActive ? 0 : -1}
                     >
-                      <img src={PROFILE_ICON} alt="" width={18} height={18} />
+                      <img src={PROFILE_ICON} alt="" width={16} height={16} />
                     </Link>
                     <a
                       href={linkedinHref}
-                      className="social-btn social-btn-linkedin"
+                      className="social-btn"
                       aria-label={`${person.name} on LinkedIn`}
+                      tabIndex={isActive ? 0 : -1}
                       target={linkedinHref.startsWith('http') ? '_blank' : undefined}
                       rel={linkedinHref.startsWith('http') ? 'noopener noreferrer' : undefined}
-                      onClick={(event) => event.stopPropagation()}
                     >
-                      <img src={LINKEDIN_ICON} alt="" width={18} height={18} />
+                      <img src={LINKEDIN_ICON} alt="" width={16} height={16} />
                     </a>
                   </div>
+                </div>
+
+                <div className="leader-caption">
+                  <h3>{person.name}</h3>
+                  <p>({person.role})</p>
                 </div>
               </article>
             );
           })}
+        </div>
+
+        <div className="container">
+          <div className="leader-controls">
+            <div
+              className="leader-progress"
+              role="progressbar"
+              aria-label="Leader position"
+              aria-valuemin={1}
+              aria-valuemax={COUNT}
+              aria-valuenow={active + 1}
+            >
+              <span className="leader-progress-fill" style={{ width: `${progress}%` }} />
+            </div>
+            <span className="leader-count">
+              {String(active + 1).padStart(2, '0')} / {String(COUNT).padStart(2, '0')}
+            </span>
+            <div className="leader-arrows">
+              <button type="button" className="leader-arrow" onClick={() => go(-1)} aria-label="Previous leader">
+                <ChevronLeft size={18} strokeWidth={2.25} />
+              </button>
+              <button type="button" className="leader-arrow" onClick={() => go(1)} aria-label="Next leader">
+                <ChevronRight size={18} strokeWidth={2.25} />
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -80,11 +184,12 @@ export default function Leadership() {
         .leadership-section {
           padding: 100px 0 112px;
           background: #FFFFFF;
+          overflow: hidden;
         }
 
         .leadership-header {
           text-align: center;
-          margin-bottom: 64px;
+          margin-bottom: 56px;
         }
 
         .leadership-section .section-pill {
@@ -127,43 +232,67 @@ export default function Leadership() {
           margin: 0;
         }
 
-        .leadership-grid {
-          display: flex;
-          flex-wrap: wrap;
-          justify-content: center;
-          gap: 32px;
+        /* ---- Carousel ---- */
+        .leader-carousel {
+          --a: 290px;   /* active card width */
+          --s: 228px;   /* side card width */
+          --g: 20px;    /* gap */
+          --ha: 340px;  /* active photo height */
+          --hs: 272px;  /* side photo height */
+          outline: none;
         }
 
-        .leader-card {
-          width: calc((100% - 96px) / 4);
-          max-width: 286px;
-          min-width: 240px;
-          background: #EEF0F4;
-          border: none;
-          border-radius: 28px;
-          padding: 12px;
-          box-sizing: border-box;
-          display: flex;
-          flex-direction: column;
-          gap: 12px;
-          text-decoration: none;
-          color: inherit;
-          transition: transform 0.25s ease, box-shadow 0.25s ease;
+        .leader-stage {
+          position: relative;
+          height: calc(var(--ha) + 76px);
+          max-width: 1280px;
+          margin: 0 auto;
+          overflow: hidden;
+          touch-action: pan-y;
         }
 
-        .leader-card:hover {
-          transform: translateY(-3px);
-          box-shadow: 0 12px 28px rgba(15, 23, 42, 0.06);
+        .leader-slide {
+          position: absolute;
+          left: 50%;
+          top: calc((var(--ha) - var(--hs)) / 2);
+          width: var(--s);
+          transform: translateX(calc(-50% + var(--sgn) * (var(--a) / 2 + var(--g) + var(--s) / 2 + (var(--abs) - 1) * (var(--s) + var(--g)))));
+          transition: transform .6s cubic-bezier(.22,.8,.25,1), width .6s cubic-bezier(.22,.8,.25,1), top .6s cubic-bezier(.22,.8,.25,1), opacity .4s ease;
+          text-align: center;
         }
+
+        .leader-slide.is-active {
+          width: var(--a);
+          top: 0;
+          transform: translateX(-50%);
+          z-index: 2;
+        }
+
+        .leader-slide.no-anim { transition: none; }
+        .leader-slide[aria-hidden="true"] { opacity: 0; pointer-events: none; }
 
         .leader-photo {
+          position: relative;
+          height: var(--hs);
+          border-radius: 24px;
+          overflow: hidden;
+          background: #E2E8F0;
+          transition: height .6s cubic-bezier(.22,.8,.25,1), box-shadow .6s ease;
+        }
+
+        .leader-slide.is-active .leader-photo {
+          height: var(--ha);
+          box-shadow: 0 24px 48px rgba(15, 23, 42, 0.16);
+        }
+
+        .leader-photo-link {
           display: block;
           width: 100%;
-          aspect-ratio: 1 / 1.08;
-          min-height: 248px;
-          border-radius: 20px;
-          background: #E2E8F0;
-          overflow: hidden;
+          height: 100%;
+          padding: 0;
+          border: 0;
+          background: none;
+          cursor: pointer;
           text-decoration: none;
         }
 
@@ -171,16 +300,16 @@ export default function Leadership() {
           width: 100%;
           height: 100%;
           object-fit: cover;
-          object-position: center top;
+          object-position: center 20%;
           display: block;
-          transition: transform 0.65s ease;
+          filter: grayscale(1) contrast(.95);
+          transition: filter .6s ease, transform .6s ease;
         }
 
-        .leader-card:hover .leader-photo img {
-          transform: scale(1.03);
-        }
+        .leader-slide:not(.is-active) .leader-photo-link:hover img { filter: grayscale(.4); }
+        .leader-slide.is-active .leader-photo img { filter: none; }
 
-        .leader-photo span {
+        .leader-photo-link > span {
           width: 100%;
           height: 100%;
           display: flex;
@@ -190,129 +319,151 @@ export default function Leadership() {
           font-size: 42px;
           font-weight: 600;
           color: var(--primary);
-          letter-spacing: 1px;
-        }
-
-        .leader-details {
-          background: #FFFFFF;
-          border-radius: 18px;
-          padding: 18px 18px 16px;
-          display: flex;
-          flex-direction: column;
-          gap: 16px;
-          flex: 1;
-        }
-
-        .leader-copy {
-          text-decoration: none;
-          color: inherit;
-        }
-
-        .leader-copy h3 {
-          font-family: 'Poppins', sans-serif;
-          font-size: 16px;
-          font-weight: 600;
-          line-height: 24px;
-          color: var(--heading);
-          margin: 0 0 4px;
-        }
-
-        .leader-copy p {
-          font-family: 'Poppins', sans-serif;
-          font-size: 13px;
-          line-height: 20px;
-          color: var(--body);
-          margin: 0;
         }
 
         .leader-socials {
+          position: absolute;
+          left: 50%;
+          bottom: 18px;
           display: flex;
-          align-items: center;
-          gap: 10px;
-          margin-top: auto;
+          gap: 8px;
+          transform: translate(-50%, 12px);
+          opacity: 0;
+          pointer-events: none;
+          transition: opacity .35s ease, transform .35s ease;
+        }
+
+        .leader-slide.is-active .leader-socials {
+          opacity: 1;
+          transform: translate(-50%, 0);
+          pointer-events: auto;
+          transition-delay: .25s;
         }
 
         .social-btn {
           width: 36px;
           height: 36px;
           border-radius: 50%;
-          background: #3488FF;
+          background: rgba(15, 23, 42, 0.45);
+          border: 1px solid rgba(255, 255, 255, 0.35);
+          backdrop-filter: blur(8px);
+          -webkit-backdrop-filter: blur(8px);
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          text-decoration: none;
-          transition: background-color 0.2s ease, transform 0.2s ease;
+          transition: background-color .2s ease, transform .2s ease;
         }
 
-        .social-btn img {
-          width: 18px;
-          height: 18px;
-          display: block;
+        .social-btn img { width: 16px; height: 16px; display: block; }
+        .social-btn:hover { background: var(--primary); transform: translateY(-1px); }
+
+        .leader-caption { padding-top: 16px; }
+
+        .leader-caption h3 {
+          font-family: 'Poppins', sans-serif;
+          font-size: 15px;
+          font-weight: 500;
+          line-height: 22px;
+          color: var(--body);
+          margin: 0;
+          transition: color .4s ease, font-size .4s ease;
         }
 
-        .social-btn:hover {
-          background: #1F6FE0;
-          transform: translateY(-1px);
+        .leader-slide.is-active .leader-caption h3 {
+          font-size: 18px;
+          line-height: 26px;
+          color: var(--heading);
         }
 
-        @media (max-width: 1180px) {
-          .leader-card {
-            width: calc((100% - 64px) / 3);
-            max-width: 300px;
-          }
+        .leader-caption p {
+          font-family: 'Poppins', sans-serif;
+          font-size: 13px;
+          line-height: 20px;
+          color: var(--muted, #64748B);
+          margin: 2px 0 0;
+          opacity: 0;
+          transition: opacity .4s ease;
         }
+
+        .leader-slide.is-active .leader-caption p { opacity: 1; }
+
+        /* ---- Controls ---- */
+        .leader-controls {
+          display: flex;
+          align-items: center;
+          gap: 24px;
+          margin-top: 36px;
+        }
+
+        .leader-progress {
+          position: relative;
+          flex: 1;
+          height: 3px;
+          border-radius: 3px;
+          background: #E2E8F0;
+          overflow: hidden;
+        }
+
+        .leader-progress-fill {
+          position: absolute;
+          inset: 0 auto 0 0;
+          border-radius: inherit;
+          background: linear-gradient(90deg, #7DB4FF 0%, var(--primary) 100%);
+          transition: width .6s cubic-bezier(.22,.8,.25,1);
+        }
+
+        .leader-count {
+          font-family: 'Poppins', sans-serif;
+          font-size: 13px;
+          font-weight: 500;
+          color: var(--body);
+          font-variant-numeric: tabular-nums;
+          letter-spacing: .5px;
+        }
+
+        .leader-arrows { display: flex; gap: 10px; }
+
+        .leader-arrow {
+          width: 40px;
+          height: 40px;
+          border-radius: 50%;
+          border: 0;
+          background: var(--heading, #0F172A);
+          color: #fff;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          transition: background-color .2s ease, transform .2s ease;
+        }
+
+        .leader-arrow:hover { background: var(--primary); transform: translateY(-1px); }
+        .leader-arrow:focus-visible,
+        .leader-photo-link:focus-visible,
+        .social-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 
         @media (max-width: 900px) {
-          .leadership-section {
-            padding: 88px 0 96px;
-          }
-          .leadership-header {
-            margin-bottom: 48px;
-          }
-          .leadership-title {
-            font-size: 40px;
-            line-height: 50px;
-          }
-          .leadership-grid {
-            gap: 24px;
-          }
-          .leader-card {
-            width: calc((100% - 24px) / 2);
-            max-width: 340px;
-            min-width: 0;
-          }
+          .leadership-section { padding: 88px 0 96px; }
+          .leadership-header { margin-bottom: 44px; }
+          .leadership-title { font-size: 40px; line-height: 50px; }
+          .leader-carousel { --a: 250px; --s: 190px; --g: 16px; --ha: 300px; --hs: 236px; }
         }
 
         @media (max-width: 640px) {
-          .leadership-title {
-            font-size: 32px;
-            line-height: 40px;
-          }
-          .leadership-header {
-            margin-bottom: 40px;
-          }
-          .leadership-grid {
-            gap: 20px;
-          }
-          .leader-card {
-            width: 100%;
-            max-width: 360px;
-          }
-          .leader-photo {
-            min-height: 220px;
-          }
+          .leadership-title { font-size: 32px; line-height: 40px; }
+          .leadership-header { margin-bottom: 36px; }
+          .leader-carousel { --a: 230px; --s: 160px; --g: 14px; --ha: 280px; --hs: 210px; }
+          .leader-controls { gap: 16px; }
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .leader-card,
+          .leader-slide,
+          .leader-photo,
           .leader-photo img,
-          .social-btn {
-            transition: none !important;
-          }
-          .leader-card:hover,
-          .social-btn:hover {
-            transform: none;
-          }
+          .leader-socials,
+          .leader-progress-fill,
+          .social-btn,
+          .leader-arrow { transition: none !important; }
         }
       `}</style>
     </section>

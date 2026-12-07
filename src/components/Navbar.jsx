@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { X, Menu } from 'lucide-react';
 import Button from './Button';
 import { getSolutionIdFromLabel } from '../data/solutions';
+import { BLOG_POSTS } from '../data/blog';
 
 const PAGE_ROUTES = {
   home: '/',
@@ -299,12 +300,14 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
     Enquire: 'contact',
   };
 
+  // Default spotlight: the newest article on the blog.
+  const latestPost = BLOG_POSTS[0];
   const defaultSpotlight = {
-    title: 'From POC To Production: Scaling AI',
-    desc: 'How We Take Enterprise AI Concepts And Transition Them Into High-Performance Operational Infrastructure.',
-    footer: 'Engineering Perspectives • 5 Min Read',
-    target: 'blog',
-    image: '/images/featured_insight.png',
+    title: latestPost.cardTitle || latestPost.title,
+    desc: latestPost.excerpt,
+    footer: `Engineering Perspectives • ${latestPost.readTime}`,
+    path: `/blog/${latestPost.id}`,
+    image: latestPost.image,
   };
 
   const isSolutionPage = location.pathname.startsWith('/solutions');
@@ -500,7 +503,15 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
                   return (
                     <div
                       className="spotlight-card-wrapper"
-                      onClick={() => handleLinkClick(spotlight.target)}
+                      onClick={() => {
+                        if (spotlight.path) {
+                          setActiveDropdown(null);
+                          setMobileMenuOpen(false);
+                          navigate(spotlight.path);
+                        } else {
+                          handleLinkClick(spotlight.target);
+                        }
+                      }}
                     >
                       <h4 className="spotlight-title">{spotlight.title}</h4>
                       <p className="spotlight-desc">{spotlight.desc}</p>

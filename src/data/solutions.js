@@ -224,7 +224,7 @@ export const SOLUTIONS = [
         },
       ],
     },
-    caseStudyIds: ['insurance-claims', 'urban-cooperative-banks', 'predictive-quality'],
+    caseStudyIds: ['armx-robotic-scanning', 'zice', 'fund-operations-platform'],
   },
   {
     id: 'enterprise-solutions',
@@ -396,7 +396,7 @@ export const SOLUTIONS = [
         },
       ],
     },
-    caseStudyIds: ['insurance-claims', 'urban-cooperative-banks', 'predictive-quality'],
+    caseStudyIds: ['insurance-claims', 'audit-compliance-automation', 'crosswood-holidays'],
   },
   {
     id: 'cloud-platforms',
@@ -566,7 +566,7 @@ export const SOLUTIONS = [
         'A sample of engagements across regulated industries — each one designed around the team that has to run it every day.',
       cta: 'View all case study',
     },
-    caseStudyIds: ['insurance-claims', 'urban-cooperative-banks', 'predictive-quality'],
+    caseStudyIds: ['kovaion', 'agritech-devsecops', 'armx-robotic-scanning'],
   },
   {
     id: 'data-intelligence',
@@ -680,7 +680,7 @@ export const SOLUTIONS = [
       titleAccent: 'challenge to solve?',
       body: 'Tell us about your systems, integration needs or modernization goals. Let\u2019s explore the right engineering approach for your business.',
     },
-    caseStudyIds: ['insurance-claims', 'urban-cooperative-banks', 'predictive-quality'],
+    caseStudyIds: ['zice', 'audit-compliance-automation', 'emr-appointment-scheduling'],
   },
   {
     id: 'quality-reliability',
@@ -796,7 +796,7 @@ export const SOLUTIONS = [
       titleAccent: 'challenge to solve?',
       body: 'Tell us about your systems, integration needs or modernization goals. Let\u2019s explore the right engineering approach for your business.',
     },
-    caseStudyIds: ['insurance-claims', 'urban-cooperative-banks', 'predictive-quality'],
+    caseStudyIds: ['insurance-claims', 'agritech-devsecops', 'emr-appointment-scheduling'],
   },
   {
     id: 'cto-as-a-service',
@@ -909,7 +909,7 @@ export const SOLUTIONS = [
       titleAccent: 'challenge to solve?',
       body: 'Tell us about your systems, integration needs or modernization goals. Let’s explore the right engineering approach for your business.',
     },
-    caseStudyIds: ['insurance-claims', 'urban-cooperative-banks', 'predictive-quality'],
+    caseStudyIds: ['crosswood-holidays', 'hiringjet', 'minibee'],
   },
 ];
 
