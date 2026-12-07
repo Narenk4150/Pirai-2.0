@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { Search, ArrowRight } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import DemoModal from '../components/DemoModal';
@@ -137,6 +137,7 @@ export default function BlogPage() {
                   </div>
                   <Link to={`/blog/${post.id}`} className="blog-card-cta">
                     Read More
+                    <ArrowRight size={18} strokeWidth={2} className="blog-card-cta-icon" aria-hidden="true" />
                   </Link>
                 </article>
               ))}
@@ -315,6 +316,7 @@ export default function BlogPage() {
           display:flex;
           align-items:center;
           justify-content:center;
+          gap:8px;
           height:48px;
           margin-top:28px;
           border-radius:6px;
@@ -326,6 +328,8 @@ export default function BlogPage() {
           transition:background-color .2s ease, color .2s ease;
         }
         .blog-card-cta:hover { background:var(--primary); color:#fff; }
+        .blog-card-cta-icon { transition:transform .2s ease; }
+        .blog-card-cta:hover .blog-card-cta-icon { transform:translateX(4px); }
 
         .blog-empty { margin:24px 0 0; text-align:center; color:#475569; }
 

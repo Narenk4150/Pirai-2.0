@@ -233,6 +233,7 @@ export default function CaseStudiesGrid() {
           width: 100%;
           height: 100%;
           object-fit: cover;
+          object-position: center;
           display: block;
           transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
         }

@@ -1,7 +1,41 @@
 import React from 'react';
 import Button from './Button';
+import { getCaseStudyById } from '../data/caseStudies';
+
+// Homepage "Selected work": two feature rows, then two half-width cards.
+const FEATURED_IDS = ['hiringjet', 'fund-operations-platform', 'crosswood-holidays', 'armx-robotic-scanning'];
+
+function CardMeta({ study }) {
+  return (
+    <div className="card-top-meta">
+      <span className="client-logo-blue">{study.client}</span>
+      <span className="category-label-muted">{study.metaLabel || study.industry}</span>
+    </div>
+  );
+}
+
+function CardTags({ study }) {
+  return (
+    <div className="tag-pills-row">
+      {(study.tags || []).map((tag) => (
+        <span key={tag} className="tag-pill-blue">{tag}</span>
+      ))}
+    </div>
+  );
+}
+
+function CardButton({ id, onSelect }) {
+  return (
+    <div className="card-btn-wrapper">
+      <Button size="hero" variant="type2" className="btn-case-study" onClick={() => onSelect?.(id)}>
+        View Case Study
+      </Button>
+    </div>
+  );
+}
 
 export default function CaseStudiesSection({ onSelectCaseStudy, onViewAll }) {
+  const [row1, row2, ...row3] = FEATURED_IDS.map(getCaseStudyById).filter(Boolean);
   return (
     <section className="case-studies-page-wrapper" id="casestudies">
       <div className="container">
@@ -41,177 +75,53 @@ export default function CaseStudiesSection({ onSelectCaseStudy, onViewAll }) {
           {/* THREE DISTINCT ROW LAYOUTS STACKED VERTICALLY WITH 20PX SPACING */}
           <div className="rows-vertical-stack">
 
-            {/* ROW 1 — Full-width card (Content LEFT / Image RIGHT, Height 500px, Image 550px x 460px) */}
-            <div className="row-card row-1-card" data-reveal data-reveal-y="32" data-reveal-duration="0.6">
-              {/* Left Content Column (Left padding 24px, top/right/bottom 20px) */}
-              <div className="card-content-col">
-                <div className="card-top-meta">
-                  <span className="client-logo-blue">HIRINGJET</span>
-                  <span className="category-label-muted">Insurance • Operations</span>
+            {/* ROW 1 — Full-width card (content left, image right) */}
+            {row1 && (
+              <div className="row-card row-1-card" data-reveal data-reveal-y="32" data-reveal-duration="0.6">
+                <div className="card-content-col">
+                  <CardMeta study={row1} />
+                  <h3 className="card-h3-title">{row1.cardTitle || row1.title}</h3>
+                  <p className="card-body-paragraph">{row1.summary}</p>
+                  <CardTags study={row1} />
+                  <CardButton id={row1.id} onSelect={onSelectCaseStudy} />
                 </div>
-
-                <h3 className="card-h3-title">
-                  Claims workflow rebuild, 10-week delivery
-                </h3>
-
-                <p className="card-body-paragraph">
-                  Pirai embedded with a regional insurer's ops group and rebuilt their claims workflow end to end. Adoption was immediate — the system was designed around how adjusters actually work, not how the org chart is drawn.
-                </p>
-
-                <div className="tag-pills-row">
-                  <span className="tag-pill-blue">WORKFLOW AUTOMATION</span>
-                  <span className="tag-pill-blue">UX RESEARCH</span>
-                </div>
-
-                <div className="card-btn-wrapper">
-                  <Button
-                    size="hero"
-                    variant="type2"
-                    className="btn-case-study"
-                    onClick={() => onSelectCaseStudy?.('hiringjet')}
-                  >
-                    View Case Study
-                  </Button>
+                <div className="inset-image-panel">
+                  <img src={row1.image} alt={`${row1.client} platform`} className="panel-mockup-img" data-reveal-img="1.05" />
                 </div>
               </div>
+            )}
 
-              {/* Right Image Panel (550px width x 460px height, background #EEF0F4) */}
-              <div className="inset-image-panel">
-                <img 
-                  src="/images/hiringjet_tablet.jpg" 
-                  alt="Claims workflow tablet mockup" 
-                  className="panel-mockup-img"
-                  data-reveal-img="1.05"
-                />
-              </div>
-            </div>
-
-            {/* ROW 2 — Full-width card, MIRRORED (Image LEFT 550px x 460px / Content RIGHT) */}
-            <div className="row-card row-2-card" data-reveal data-reveal-y="32" data-reveal-duration="0.6" data-reveal-delay="0.06">
-              {/* Left Image Panel (550px width x 460px height) */}
-              <div className="inset-image-panel">
-                <img 
-                  src="/images/beacon_monitor.jpg" 
-                  alt="Beacon healthcare monitor software dashboard" 
-                  className="panel-mockup-img"
-                  data-reveal-img="1.05"
-                />
-              </div>
-
-              {/* Right Content Column */}
-              <div className="card-content-col">
-                <div className="card-top-meta">
-                  <span className="client-logo-dark">LOGO</span>
-                  <span className="category-label-muted">Healthcare • Operations Intelligence</span>
+            {/* ROW 2 — Full-width card, mirrored (image left, content right) */}
+            {row2 && (
+              <div className="row-card row-2-card" data-reveal data-reveal-y="32" data-reveal-duration="0.6" data-reveal-delay="0.06">
+                <div className="inset-image-panel">
+                  <img src={row2.image} alt={`${row2.client} platform`} className="panel-mockup-img" data-reveal-img="1.05" />
                 </div>
-
-                <h3 className="card-h3-title">
-                  Beacon: unified ops visibility for care teams
-                </h3>
-
-                <p className="card-body-paragraph">
-                  A healthcare operations platform giving hospital ops teams one operational view across systems that previously never talked to each other — cutting handoff time between departments.
-                </p>
-
-                <div className="tag-pills-row">
-                  <span className="tag-pill-blue">PRODUCT STRATEGY</span>
-                  <span className="tag-pill-blue">FULL-STACK BUILD</span>
-                </div>
-
-                <div className="card-btn-wrapper">
-                  <Button
-                    size="hero"
-                    variant="type2"
-                    className="btn-case-study"
-                    onClick={() => onSelectCaseStudy?.('beacon')}
-                  >
-                    View Case Study
-                  </Button>
+                <div className="card-content-col">
+                  <CardMeta study={row2} />
+                  <h3 className="card-h3-title">{row2.cardTitle || row2.title}</h3>
+                  <p className="card-body-paragraph">{row2.summary}</p>
+                  <CardTags study={row2} />
+                  <CardButton id={row2.id} onSelect={onSelectCaseStudy} />
                 </div>
               </div>
-            </div>
+            )}
 
-            {/* ROW 3 — TWO HALF-WIDTH VERTICAL CARDS (HEIGHT 640PX, IMAGE 530PX WIDE x 236PX HEIGHT) */}
+            {/* ROW 3 — Two half-width vertical cards */}
             <div className="row-3-grid" data-reveal-stagger="0.1" data-reveal-y="28" data-reveal-duration="0.6">
-              
-              {/* Card A (Left Vertical Card) */}
-              <div className="row-card vertical-stack-card" data-reveal-child>
-                <div className="top-image-panel-vertical">
-                  <img 
-                    src="/images/bank_lending.jpg" 
-                    alt="Digital lending dashboard mockup" 
-                    className="panel-mockup-img"
-                    data-reveal-img="1.05"
-                  />
-                </div>
-
-                <div className="vertical-card-body">
-                  <div className="card-top-meta">
-                    <span className="client-logo-dark">LOGO</span>
-                    <span className="category-label-muted">Healthcare • Operations Intelligence</span>
+              {row3.map((study) => (
+                <div key={study.id} className="row-card vertical-stack-card" data-reveal-child>
+                  <div className="top-image-panel-vertical">
+                    <img src={study.image} alt={`${study.client} platform`} className="panel-mockup-img" data-reveal-img="1.05" />
                   </div>
-
-                  <h3 className="card-h3-title">
-                    Digital lending pilot for Urban Cooperative Banks
-                  </h3>
-
-                  <div className="tag-pills-row">
-                    <span className="tag-pill-blue">AI INTEGRATION</span>
-                    <span className="tag-pill-blue">WEB APP</span>
-                  </div>
-
-                  <div className="card-btn-wrapper">
-                    <Button
-                      size="hero"
-                      variant="type2"
-                      className="btn-case-study"
-                      onClick={() => onSelectCaseStudy?.('urban-cooperative-banks')}
-                    >
-                      View Case Study
-                    </Button>
+                  <div className="vertical-card-body">
+                    <CardMeta study={study} />
+                    <h3 className="card-h3-title">{study.cardTitle || study.title}</h3>
+                    <CardTags study={study} />
+                    <CardButton id={study.id} onSelect={onSelectCaseStudy} />
                   </div>
                 </div>
-              </div>
-
-              {/* Card B (Right Vertical Card) */}
-              <div className="row-card vertical-stack-card" data-reveal-child>
-                <div className="top-image-panel-vertical">
-                  <img 
-                    src="/images/manufacturing_laptop.jpg" 
-                    alt="Manufacturing quality laptop mockup" 
-                    className="panel-mockup-img"
-                    data-reveal-img="1.05"
-                  />
-                </div>
-
-                <div className="vertical-card-body">
-                  <div className="card-top-meta">
-                    <span className="client-logo-dark">LOGO</span>
-                    <span className="category-label-muted">Manufacturing • Quality Systems</span>
-                  </div>
-
-                  <h3 className="card-h3-title">
-                    Predictive quality checks on the production line
-                  </h3>
-
-                  <div className="tag-pills-row">
-                    <span className="tag-pill-blue">AI INTEGRATION</span>
-                    <span className="tag-pill-blue">PLANT ROLLOUT</span>
-                  </div>
-
-                  <div className="card-btn-wrapper">
-                    <Button
-                      size="hero"
-                      variant="type2"
-                      className="btn-case-study"
-                      onClick={() => onSelectCaseStudy?.('predictive-quality')}
-                    >
-                      View Case Study
-                    </Button>
-                  </div>
-                </div>
-              </div>
-
+              ))}
             </div>
 
           </div>
@@ -351,7 +261,7 @@ export default function CaseStudiesSection({ onSelectCaseStudy, onViewAll }) {
           width: 100%;
           height: 100%;
           object-fit: cover;
-          border-radius: 12px;
+          object-position: center;
           display: block;
           transform-origin: center center;
           will-change: transform;
@@ -457,6 +367,9 @@ export default function CaseStudiesSection({ onSelectCaseStudy, onViewAll }) {
           border-radius: 16px;
           overflow: hidden;
           flex-shrink: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
         }
 
         .case-studies-page-wrapper .vertical-card-body {

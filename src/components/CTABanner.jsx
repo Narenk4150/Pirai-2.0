@@ -19,6 +19,7 @@ export default function CTABanner({
   title = DEFAULT_COPY.title,
   titleAccent = DEFAULT_COPY.titleAccent,
   body = DEFAULT_COPY.body,
+  primaryLabel = 'Discuss Your Challenge',
   className = '',
 }) {
   return (
@@ -41,7 +42,7 @@ export default function CTABanner({
             <p className="banner-body">{body}</p>
             <div className="banner-actions">
               <Button variant="type1" size="hero" onClick={onDiscussChallenge} className="banner-btn-primary">
-                Discuss Your Challenge
+                {primaryLabel}
               </Button>
               <Button variant="type2" size="hero" onClick={onExploreSolutions} className="banner-btn-secondary">
                 Explore Solutions
@@ -95,6 +96,13 @@ export default function CTABanner({
           z-index: 1;
           padding: 56px 0 56px 60px;
           max-width: 700px;
+        }
+
+        /* Longer headlines (case study CTAs) get a wider copy column. */
+        @media (min-width: 901px) {
+          .cta-banner-section--wide .banner-copy { max-width: 860px; }
+          .cta-banner-section--wide .banner-title { font-size: 40px; line-height: 50px; }
+          .cta-banner-section--wide .banner-body { max-width: 620px; }
         }
 
         .banner-title {
