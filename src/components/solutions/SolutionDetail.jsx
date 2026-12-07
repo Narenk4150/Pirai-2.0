@@ -1157,7 +1157,11 @@ function FrameworkSection({ framework }) {
                   <p>{level.body}</p>
                 </div>
                 <span className="sol-fw-icon" style={{ left: barRight - 78 }} aria-hidden="true">
-                  <Icon size={30} strokeWidth={1.8} />
+                  {typeof level.icon === 'string' && level.icon.startsWith('/') ? (
+                    <img src={encodeURI(level.icon)} alt="" width={36} height={36} />
+                  ) : (
+                    <Icon size={30} strokeWidth={1.8} />
+                  )}
                 </span>
               </li>
             );
@@ -1169,14 +1173,89 @@ function FrameworkSection({ framework }) {
 }
 
 /* Business use cases as tabs: numbered list on the left, detail card on the right. */
+/*
+ * Desktop: the section sticks in the viewport while a spacer below it adds
+ * scroll distance; each step of that distance opens the next tab, and the page
+ * carries on once the last one has been shown.
+ */
 function UseCaseTabsSection({ data }) {
   const [active, setActive] = useState(0);
+  const [scrollDriven, setScrollDriven] = useState(false);
+  const trackRef = useRef(null);
+  const stickyRef = useRef(null);
+  const count = data.items.length;
   const item = data.items[active];
   const num = (i) => String(i + 1).padStart(2, '0');
 
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1001px) and (hover: hover) and (pointer: fine)');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setScrollDriven(mq.matches && !reduce.matches);
+    update();
+    mq.addEventListener('change', update);
+    reduce.addEventListener('change', update);
+    return () => {
+      mq.removeEventListener('change', update);
+      reduce.removeEventListener('change', update);
+    };
+  }, []);
+
+  const measure = () => {
+    const track = trackRef.current;
+    const sticky = stickyRef.current;
+    if (!track || !sticky) return null;
+    const stickyTop = Math.max(16, (window.innerHeight - sticky.offsetHeight) / 2);
+    sticky.style.top = `${stickyTop}px`;
+    const travel = track.offsetHeight - sticky.offsetHeight;
+    const trackTop = track.getBoundingClientRect().top;
+    return { stickyTop, travel, trackTop };
+  };
+
+  useEffect(() => {
+    if (!scrollDriven) {
+      if (stickyRef.current) stickyRef.current.style.top = '';
+      return undefined;
+    }
+    let frame = 0;
+    const sync = () => {
+      frame = 0;
+      const m = measure();
+      if (!m || m.travel <= 0) return;
+      const progress = (m.stickyTop - m.trackTop) / m.travel;
+      const index = Math.min(count - 1, Math.max(0, Math.floor(progress * count)));
+      setActive((prev) => (prev === index ? prev : index));
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(sync);
+    };
+    sync();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [scrollDriven, count]);
+
+  const selectTab = (index) => {
+    if (!scrollDriven) {
+      setActive(index);
+      return;
+    }
+    // Scroll to the middle of that tab's step so scroll and selection agree.
+    const m = measure();
+    if (!m) return;
+    const step = m.travel / count;
+    const y = window.scrollY + m.trackTop - m.stickyTop + step * index + step * 0.5;
+    if (window.__piraiLenis) window.__piraiLenis.scrollTo(y, { duration: 0.8 });
+    else window.scrollTo({ top: y, behavior: 'smooth' });
+  };
+
   return (
-    <section className="sol-uct">
-      <div className="container">
+    <section className={`sol-uct${scrollDriven ? ' is-scroll-driven' : ''}`}>
+      <div className="container" ref={trackRef}>
+        <div className="sol-uct-sticky" ref={stickyRef}>
         <div className="sol-uct-head" data-reveal data-reveal-y="24">
           <div className="section-pill">
             <span className="dot" />
@@ -1200,15 +1279,17 @@ function UseCaseTabsSection({ data }) {
                 aria-selected={index === active}
                 aria-controls="sol-uct-panel"
                 className={`sol-uct-tab${index === active ? ' is-active' : ''}`}
-                onClick={() => setActive(index)}
-                onMouseEnter={() => setActive(index)}
+                onClick={() => selectTab(index)}
+                onMouseEnter={() => {
+                  if (!scrollDriven) setActive(index);
+                }}
                 onKeyDown={(event) => {
                   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                     event.preventDefault();
                     const step = event.key === 'ArrowDown' ? 1 : -1;
-                    const next = (index + step + data.items.length) % data.items.length;
-                    setActive(next);
-                    document.getElementById(`sol-uct-tab-${next}`)?.focus();
+                    const next = (index + step + count) % count;
+                    selectTab(next);
+                    document.getElementById(`sol-uct-tab-${next}`)?.focus({ preventScroll: true });
                   }
                 }}
               >
@@ -1240,6 +1321,14 @@ function UseCaseTabsSection({ data }) {
             </div>
           </div>
         </div>
+        </div>
+        {scrollDriven ? (
+          <div
+            className="sol-uct-spacer"
+            style={{ height: `${count * 45}vh` }}
+            aria-hidden="true"
+          />
+        ) : null}
       </div>
     </section>
   );
@@ -3683,7 +3772,9 @@ export default function SolutionDetail({
           justify-content: center;
           transition: transform .3s cubic-bezier(0.22, 1, 0.36, 1), background-color .3s ease, color .3s ease;
         }
+        .sol-fw-icon img { display: block; width: 36px; height: 36px; transition: filter .3s ease; }
         .sol-fw-row:hover .sol-fw-icon { transform: scale(1.08); background: var(--primary); color: #FFFFFF; }
+        .sol-fw-row:hover .sol-fw-icon img { filter: brightness(0) invert(1); }
         .sol-fw-row:hover .sol-fw-step polygon { filter: brightness(1.04) saturate(1.1); }
         .sol-fw-row:hover .sol-fw-bar { box-shadow: 0 10px 24px -18px rgba(15, 30, 61, .35); }
 
@@ -3700,6 +3791,7 @@ export default function SolutionDetail({
 
         /* ---- Business use cases (tabs) ---- */
         .sol-uct { padding: 96px 0 96px; background: #FFFFFF; }
+        .sol-uct.is-scroll-driven .sol-uct-sticky { position: sticky; }
         .sol-uct-head { max-width: 640px; }
         .sol-uct-head .section-pill { margin-bottom: 36px; }
         .solution-detail .sol-uct h2 {

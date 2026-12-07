@@ -875,11 +875,11 @@ export const SOLUTIONS = [
       titleAfter: 'with technology execution.',
       lead: 'Link business priorities, technology decisions and engineering delivery.',
       levels: [
-        { title: 'Business Vision', body: 'Goals, challenges and growth priorities.', icon: 'vision' },
-        { title: 'Technology Strategy', body: 'Objectives turned into initiatives and roadmaps.', icon: 'strategy' },
-        { title: 'Architecture & Governance', body: 'Standards and decision frameworks.', icon: 'governance' },
-        { title: 'Engineering Execution', body: 'Teams delivering against business priorities.', icon: 'execution' },
-        { title: 'Continuous Alignment', body: 'Direction adapted as business needs evolve.', icon: 'alignment' },
+        { title: 'Business Vision', body: 'Goals, challenges and growth priorities.', icon: '/images/Services/CTO as a Service/Business Vision.svg' },
+        { title: 'Technology Strategy', body: 'Objectives turned into initiatives and roadmaps.', icon: '/images/Services/CTO as a Service/Technology Strategy.svg' },
+        { title: 'Architecture & Governance', body: 'Standards and decision frameworks.', icon: '/images/Services/CTO as a Service/Architecture & Governance.svg' },
+        { title: 'Engineering Execution', body: 'Teams delivering against business priorities.', icon: '/images/Services/CTO as a Service/Engineering Execution.svg' },
+        { title: 'Continuous Alignment', body: 'Direction adapted as business needs evolve.', icon: '/images/Services/CTO as a Service/Continuous Alignment.svg' },
       ],
     },
     useCaseTabs: {
