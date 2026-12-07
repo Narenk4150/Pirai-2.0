@@ -1,6 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
+import {
+  ChevronRight,
+  MonitorCheck,
+  TrendingUp,
+  ChartNoAxesCombined,
+  Lightbulb,
+  Eye,
+  Laptop,
+  HandHelping,
+  Cog,
+  RefreshCw,
+  CheckCheck,
+} from 'lucide-react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Button from '../Button';
@@ -870,6 +882,369 @@ function ArchitectureFigure({ diagram }) {
   return <div ref={hostRef} className="sol-arch-figure" />;
 }
 
+const USE_CASE_ICONS = {
+  monitor: MonitorCheck,
+  forecast: TrendingUp,
+  analysis: ChartNoAxesCombined,
+  decision: Lightbulb,
+};
+
+/**
+ * Intelligence architecture: five stages left to right (sources → integration
+ * → analytics → dashboards → decisions) joined by animated dashed connectors.
+ * Built in HTML/SVG so the labels stay crisp and the content is data-driven.
+ * Connector geometry assumes a 232px content row (5 sources × 40 + 4 × 8).
+ */
+function DataFlowSection({ flow }) {
+  const sourceYs = flow.sources.map((_, i) => 20 + i * 48);
+  const mid = 116;
+  const dashTop = 56;
+  const dashBottom = 176;
+  return (
+    <section className="sol-flow">
+      <div className="container">
+        <div className="sol-flow-head" data-reveal data-reveal-y="24">
+          <div className="section-pill">
+            <span className="dot" />
+            <span>{flow.pill}</span>
+          </div>
+          <h2 className={flow.accentFirst ? 'is-accent-first' : undefined}>
+            <span className="sol-flow-title-line">{flow.titleBefore}</span>
+            <span className="blue-accent">{flow.titleAccent}</span>
+          </h2>
+          {flow.lead ? <p className="sol-flow-lead">{flow.lead}</p> : null}
+        </div>
+
+        <div className="sol-flow-diagram" data-reveal data-reveal-y="28" data-reveal-delay="0.08">
+          <div className="sol-flow-col sol-flow-sources">
+            <div className="sol-flow-label">01 · Business Data Sources</div>
+            <ul>
+              {flow.sources.map((source) => (
+                <li key={source}>{source}</li>
+              ))}
+            </ul>
+          </div>
+
+          <svg className="sol-flow-link w46" viewBox="0 0 46 232" aria-hidden="true">
+            {sourceYs.map((y) => (
+              <path key={y} d={`M0 ${y} C 24 ${y}, 22 ${mid}, 46 ${mid}`} />
+            ))}
+          </svg>
+
+          <div className="sol-flow-col">
+            <div className="sol-flow-label">02 · Data Integration</div>
+            <div className="sol-flow-card sol-flow-integration">
+              <strong>{flow.integration.title}</strong>
+              <span>{flow.integration.note}</span>
+            </div>
+          </div>
+
+          <svg className="sol-flow-link w40" viewBox="0 0 40 232" aria-hidden="true">
+            <path d={`M0 ${mid} H40`} />
+          </svg>
+
+          <div className="sol-flow-col">
+            <div className="sol-flow-label">03 · Analytics &amp; Intelligence</div>
+            <div className="sol-flow-card sol-flow-analytics">
+              {flow.analytics.map((item) => (
+                <span key={item}>{item}</span>
+              ))}
+            </div>
+          </div>
+
+          <svg className="sol-flow-link w40" viewBox="0 0 40 232" aria-hidden="true">
+            <path d={`M0 ${mid} C 20 ${mid}, 18 ${dashTop}, 40 ${dashTop}`} />
+            <path d={`M0 ${mid} C 20 ${mid}, 18 ${dashBottom}, 40 ${dashBottom}`} />
+          </svg>
+
+          <div className="sol-flow-col">
+            <div className="sol-flow-label">04 · Dashboards &amp; Insights</div>
+            <div className="sol-flow-dashboards">
+              <div className="sol-flow-card sol-flow-dash">
+                <span>Executive view</span>
+                <svg viewBox="0 0 160 40" preserveAspectRatio="none" aria-hidden="true">
+                  <path className="axis" d="M2 2 V38 H158" />
+                  <path className="line" d="M8 32 L32 22 L72 28 L96 26 L114 10 L140 8" />
+                </svg>
+              </div>
+              <div className="sol-flow-card sol-flow-dash">
+                <span>Operations view</span>
+                <div className="sol-flow-bars" aria-hidden="true">
+                  <i style={{ height: '52%' }} />
+                  <i className="is-strong" style={{ height: '82%' }} />
+                  <i style={{ height: '62%' }} />
+                  <i className="is-strong" style={{ height: '96%' }} />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <svg className="sol-flow-link w40" viewBox="0 0 40 232" aria-hidden="true">
+            <path d={`M0 ${dashTop} C 22 ${dashTop}, 18 ${mid}, 40 ${mid}`} />
+            <path d={`M0 ${dashBottom} C 22 ${dashBottom}, 18 ${mid}, 40 ${mid}`} />
+          </svg>
+
+          <div className="sol-flow-col">
+            <div className="sol-flow-label">05 · Business Decisions</div>
+            <div className="sol-flow-card sol-flow-decisions">
+              {flow.decisions.map((item) => (
+                <span key={item}>{item}</span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Engineering workflow: stage cards in a row (one highlighted and lifted),
+ * with a bracket underneath that loops the last stage back to the first.
+ */
+function PipelineSection({ pipeline }) {
+  return (
+    <section className="sol-pipe">
+      <div className="container">
+        <div className="sol-pipe-head" data-reveal data-reveal-y="24">
+          <div className="section-pill">
+            <span className="dot" />
+            <span>{pipeline.pill}</span>
+          </div>
+          <h2>
+            <span className="blue-accent">{pipeline.titleBefore}</span>
+            <span className="sol-pipe-title-after">{pipeline.titleAfter}</span>
+          </h2>
+          {pipeline.lead ? <p className="sol-pipe-lead">{pipeline.lead}</p> : null}
+        </div>
+
+        <div className="sol-pipe-flow" data-reveal data-reveal-y="28" data-reveal-delay="0.08">
+          <ol className="sol-pipe-stages">
+            {pipeline.stages.map((stage, index) => (
+              <li
+                key={stage.title}
+                className={`sol-pipe-stage${stage.highlight ? ' is-highlight' : ''}`}
+              >
+                <div className="sol-pipe-stage-top">
+                  <span>Stage {String(index + 1).padStart(2, '0')}</span>
+                  <i aria-hidden="true" />
+                </div>
+                <h3>{stage.title}</h3>
+                <p>{stage.body}</p>
+                <div className="sol-pipe-tags">
+                  {stage.tags.map((tag) => (
+                    <span key={tag}>{tag}</span>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ol>
+          {pipeline.loopLabel ? (
+            <div className="sol-pipe-loop" aria-hidden="true">
+              <span>{pipeline.loopLabel}</span>
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const FRAMEWORK_ICONS = {
+  vision: Eye,
+  strategy: Laptop,
+  governance: HandHelping,
+  execution: Cog,
+  alignment: RefreshCw,
+};
+const PYRAMID_FILLS = ['#C5DBFF', '#9EC4FF', '#74ABFF', '#5097FF', '#3388FF'];
+
+/*
+ * Leadership framework: a stepped pyramid (one trapezoid per level) with a
+ * soft bar running out to the right of each step for its title and icon.
+ * Geometry is in a 970 x (rows * 94) stage; the sides share one slope.
+ */
+function FrameworkSection({ framework }) {
+  const ROW_H = 90;
+  const GAP = 4;
+  const CX = 277;
+  const SLOPE = 0.574;
+  const halfWidth = (y) => 8 + SLOPE * y;
+  const INSET = 8;
+
+  return (
+    <section className="sol-fw">
+      <div className="container">
+        <div className="sol-fw-head" data-reveal data-reveal-y="24">
+          <div className="section-pill">
+            <span className="dot" />
+            <span>{framework.pill}</span>
+          </div>
+          <h2>
+            <span className="blue-accent">{framework.titleBefore}</span>
+            <span className="sol-fw-title-after">{framework.titleAfter}</span>
+          </h2>
+          {framework.lead ? <p className="sol-fw-lead">{framework.lead}</p> : null}
+        </div>
+
+        <ol
+          className="sol-fw-stage"
+          style={{ height: framework.levels.length * (ROW_H + GAP) - GAP }}
+          data-reveal-stagger="0.1"
+          data-reveal-y="20"
+          data-reveal-duration="0.55"
+        >
+          {framework.levels.map((level, index) => {
+            const top = index * (ROW_H + GAP);
+            const yTop = top + INSET;
+            const yBot = top + ROW_H - INSET;
+            const hwTop = Math.max(halfWidth(yTop) - INSET * 1.15, 2);
+            const hwBot = halfWidth(yBot) - INSET * 1.15;
+            const points = [
+              [CX - hwTop, yTop - top],
+              [CX + hwTop, yTop - top],
+              [CX + hwBot, yBot - top],
+              [CX - hwBot, yBot - top],
+            ]
+              .map((p) => p.join(','))
+              .join(' ');
+            const barRight = 762 + 52 * index;
+            const textLeft = CX + halfWidth(top + ROW_H) + 22;
+            const Icon = FRAMEWORK_ICONS[level.icon] || Cog;
+            const fill = PYRAMID_FILLS[index % PYRAMID_FILLS.length];
+            return (
+              <li
+                key={level.title}
+                className="sol-fw-row"
+                style={{ top, height: ROW_H }}
+                data-reveal-child
+              >
+                <div
+                  className="sol-fw-bar"
+                  style={{ left: CX, width: barRight - CX }}
+                  aria-hidden="true"
+                />
+                <svg
+                  className="sol-fw-step"
+                  viewBox={`0 0 970 ${ROW_H}`}
+                  width="970"
+                  height={ROW_H}
+                  aria-hidden="true"
+                >
+                  <polygon
+                    points={points}
+                    fill={fill}
+                    stroke={fill}
+                    strokeWidth={INSET * 2}
+                    strokeLinejoin="round"
+                  />
+                  <text
+                    x={CX}
+                    y={ROW_H / 2}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    className="sol-fw-num"
+                  >
+                    {String(index + 1).padStart(2, '0')}
+                  </text>
+                </svg>
+                <div
+                  className="sol-fw-copy"
+                  style={{ left: textLeft, width: barRight - 96 - textLeft }}
+                >
+                  <span className="sol-fw-mobile-num">{String(index + 1).padStart(2, '0')}</span>
+                  <h3>{level.title}</h3>
+                  <p>{level.body}</p>
+                </div>
+                <span className="sol-fw-icon" style={{ left: barRight - 78 }} aria-hidden="true">
+                  <Icon size={30} strokeWidth={1.8} />
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+/* Business use cases as tabs: numbered list on the left, detail card on the right. */
+function UseCaseTabsSection({ data }) {
+  const [active, setActive] = useState(0);
+  const item = data.items[active];
+  const num = (i) => String(i + 1).padStart(2, '0');
+
+  return (
+    <section className="sol-uct">
+      <div className="container">
+        <div className="sol-uct-head" data-reveal data-reveal-y="24">
+          <div className="section-pill">
+            <span className="dot" />
+            <span>{data.pill}</span>
+          </div>
+          <h2>
+            <span className="sol-uct-title-line">{data.titleBefore}</span>
+            <span className="blue-accent">{data.titleAccent}</span>
+          </h2>
+          {data.lead ? <p className="sol-uct-lead">{data.lead}</p> : null}
+        </div>
+
+        <div className="sol-uct-body" data-reveal data-reveal-y="28" data-reveal-delay="0.08">
+          <div className="sol-uct-tabs" role="tablist" aria-orientation="vertical">
+            {data.items.map((tab, index) => (
+              <button
+                key={tab.title}
+                type="button"
+                role="tab"
+                id={`sol-uct-tab-${index}`}
+                aria-selected={index === active}
+                aria-controls="sol-uct-panel"
+                className={`sol-uct-tab${index === active ? ' is-active' : ''}`}
+                onClick={() => setActive(index)}
+                onMouseEnter={() => setActive(index)}
+                onKeyDown={(event) => {
+                  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    const step = event.key === 'ArrowDown' ? 1 : -1;
+                    const next = (index + step + data.items.length) % data.items.length;
+                    setActive(next);
+                    document.getElementById(`sol-uct-tab-${next}`)?.focus();
+                  }
+                }}
+              >
+                <span className="num">{num(index)}</span>
+                <span>{tab.title}</span>
+              </button>
+            ))}
+          </div>
+
+          <div
+            className="sol-uct-panel"
+            id="sol-uct-panel"
+            role="tabpanel"
+            aria-labelledby={`sol-uct-tab-${active}`}
+          >
+            <div key={active} className="sol-uct-panel-inner">
+              <span className="num">{num(active)}</span>
+              <h3>{item.title}</h3>
+              <div className="sol-uct-rule" />
+              <div className="sol-uct-help">{data.helpLabel || 'How We Help'}</div>
+              <ul>
+                {item.points.map((point) => (
+                  <li key={point}>
+                    <CheckCheck size={16} strokeWidth={2} aria-hidden="true" />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function SolutionDetail({
   solution,
   onDiscussChallenge,
@@ -1111,7 +1486,10 @@ export default function SolutionDetail({
   ) : null;
 
   return (
-    <div className="solution-detail" data-solution={solution.id}>
+    <div
+      className={`solution-detail${solution.v2Layout ? ' is-v2' : ''}`}
+      data-solution={solution.id}
+    >
       <section className="sol-hero">
         <div className="sol-hero-inner">
           <div className="section-pill light">
@@ -1221,30 +1599,72 @@ export default function SolutionDetail({
         </section>
       )}
 
-      {solution.challenges && (
-        <section className="sol-challenges">
+      {solution.businessOutcomes && (
+        <section className="sol-bo">
           <div className="container">
-            <div className="section-pill">
-              <span className="dot" />
-              <span>{solution.challenges.pill}</span>
+            <div className="sol-bo-head" data-reveal data-reveal-y="24">
+              <div className="section-pill">
+                <span className="dot" />
+                <span>{solution.businessOutcomes.pill}</span>
+              </div>
+              <h2>
+                <span className="blue-accent">{solution.businessOutcomes.titleBefore}</span>
+                <span className="sol-bo-title-after">{solution.businessOutcomes.titleAfter}</span>
+              </h2>
+              <p className="sol-lead">{solution.businessOutcomes.lead}</p>
             </div>
-            <h2>
-              <span className="blue-accent">{solution.challenges.titleBefore}</span>
-              {solution.challenges.titleAfter}
-            </h2>
-            <p className="sol-lead">{solution.challenges.lead}</p>
-            <div className="sol-challenge-grid">
-              {solution.challenges.items.map((item) => (
-                <article key={item.number} className="sol-challenge-card">
-                  <span className="num">{item.number}</span>
-                  <h3>{item.title}</h3>
-                  <p>{item.body}</p>
-                </article>
-              ))}
+            <div className="sol-bo-panel" data-reveal data-reveal-y="28" data-reveal-delay="0.08">
+              <div className="sol-bo-media">
+                <img
+                  src={encodeURI(solution.businessOutcomes.image)}
+                  alt={solution.businessOutcomes.imageAlt || ''}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <ol className="sol-bo-list">
+                {solution.businessOutcomes.items.map((item, index) => (
+                  <li key={item.title}>
+                    <span className="sol-bo-num">{String(index + 1).padStart(2, '0')}</span>
+                    <h3>{item.title}</h3>
+                    <p>{item.body}</p>
+                  </li>
+                ))}
+              </ol>
             </div>
           </div>
         </section>
       )}
+
+      {[solution.challenges, ...(solution.moreChallenges || [])]
+        .filter(Boolean)
+        .map((set, setIndex) => (
+          <section key={set.pill + setIndex} className="sol-challenges">
+            <div className="container">
+              <div className="section-pill">
+                <span className="dot" />
+                <span>{set.pill}</span>
+              </div>
+              <h2
+                className={set.stacked ? 'is-stacked' : undefined}
+                style={set.headingWidth ? { maxWidth: set.headingWidth } : undefined}
+              >
+                <span className="blue-accent">{set.titleBefore}</span>
+                {set.titleAfter}
+              </h2>
+              <p className="sol-lead">{set.lead}</p>
+              <div className="sol-challenge-grid">
+                {set.items.map((item) => (
+                  <article key={item.number} className="sol-challenge-card">
+                    <span className="num">{item.number}</span>
+                    <h3>{item.title}</h3>
+                    <p>{item.body}</p>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
+        ))}
 
       {solution.whyMatters && (
         <section className="sol-why">
@@ -1410,7 +1830,21 @@ export default function SolutionDetail({
                   <span>{solution.capabilities.pill}</span>
                 </div>
               ) : null}
-              <h2 className={solution.capabilities.accentFirst ? 'is-accent-first' : undefined}>
+              <h2
+                className={
+                  [
+                    solution.capabilities.accentFirst ? 'is-accent-first' : '',
+                    solution.capabilities.stacked ? 'is-stacked' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ') || undefined
+                }
+                style={
+                  solution.capabilities.headingWidth
+                    ? { maxWidth: solution.capabilities.headingWidth }
+                    : undefined
+                }
+              >
                 <span className="sol-cap-title-line">{solution.capabilities.titleBefore}</span>
                 <span className="blue-accent">{solution.capabilities.titleAccent}</span>
               </h2>
@@ -1488,6 +1922,67 @@ export default function SolutionDetail({
                   );
                 })}
               </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {solution.dataFlow && <DataFlowSection flow={solution.dataFlow} />}
+
+      {solution.pipeline && <PipelineSection pipeline={solution.pipeline} />}
+
+      {solution.framework && <FrameworkSection framework={solution.framework} />}
+
+      {solution.useCaseTabs && <UseCaseTabsSection data={solution.useCaseTabs} />}
+
+      {solution.useCases && (
+        <section className={`sol-uc${solution.useCases.variant === 'large' ? ' is-large' : ''}`}>
+          <div className="container">
+            <div className="sol-uc-head" data-reveal data-reveal-y="24">
+              <div className="section-pill">
+                <span className="dot" />
+                <span>{solution.useCases.pill}</span>
+              </div>
+              {solution.useCases.accentFirst ? (
+                <h2 className="is-inline">
+                  <span className="blue-accent">{solution.useCases.titleBefore}</span>{' '}
+                  {solution.useCases.titleAccent}
+                </h2>
+              ) : (
+                <h2>
+                  <span className="sol-uc-title-line">{solution.useCases.titleBefore}</span>
+                  <span className="blue-accent">{solution.useCases.titleAccent}</span>
+                </h2>
+              )}
+              <p className="sol-lead">{solution.useCases.lead}</p>
+            </div>
+            <div
+              className="sol-uc-grid"
+              data-reveal-stagger="0.08"
+              data-reveal-y="24"
+              data-reveal-duration="0.55"
+            >
+              {solution.useCases.items.map((item) => {
+                // `icon` is either a designer SVG path or a built-in icon key.
+                const isFile = typeof item.icon === 'string' && item.icon.startsWith('/');
+                const Icon = USE_CASE_ICONS[item.icon] || MonitorCheck;
+                return (
+                  <article key={item.title} className="sol-uc-card" data-reveal-child>
+                    {isFile ? (
+                      <img
+                        className="sol-uc-icon"
+                        src={encodeURI(item.icon)}
+                        alt=""
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Icon className="sol-uc-icon" size={32} strokeWidth={1.6} aria-hidden="true" />
+                    )}
+                    <h3>{item.title}</h3>
+                    <p>{item.body}</p>
+                  </article>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -2296,24 +2791,24 @@ export default function SolutionDetail({
           line-height: 22px;
         }
 
-        /* ---- Cloud & Platform: Challenges + Why It Matters matched to
+        /* ---- v2 layout (Cloud & Platform, Data & Intelligence): Challenges + Why It Matters matched to
            the reference screens. Scoped so other solution pages keep
            their current layout. ---- */
-        .solution-detail[data-solution='cloud-platforms'] .sol-challenges h2 {
+        .solution-detail.is-v2 .sol-challenges h2 {
           max-width: 840px;
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-challenges .sol-lead {
+        .solution-detail.is-v2 .sol-challenges .sol-lead {
           max-width: 900px;
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-challenge-card h3 {
+        .solution-detail.is-v2 .sol-challenge-card h3 {
           padding-top: 48px;
           font-size: 18px;
           line-height: 24px;
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-challenge-card p {
+        .solution-detail.is-v2 .sol-challenge-card p {
           font-size: 13px;
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-why h2 {
+        .solution-detail.is-v2 .sol-why h2 {
           max-width: 1100px;
           margin: 0;
           font-size: 56px;
@@ -2322,30 +2817,30 @@ export default function SolutionDetail({
           letter-spacing: -0.02em;
           text-align: left;
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-why h2 .blue-accent {
+        .solution-detail.is-v2 .sol-why h2 .blue-accent {
           display: block;
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-why-grid {
+        .solution-detail.is-v2 .sol-why-grid {
           gap: 24px;
           margin-top: 48px;
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-why-card {
+        .solution-detail.is-v2 .sol-why-card {
           min-height: 220px;
           padding: 24px;
           background: #F8FAFC;
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-why-icon {
+        .solution-detail.is-v2 .sol-why-icon {
           display: block;
           width: 36px;
           height: 36px;
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-why-card h3 {
+        .solution-detail.is-v2 .sol-why-card h3 {
           margin: 18px 0 14px;
           font-size: 17px;
           line-height: 24px;
           font-weight: 500;
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-why-card p {
+        .solution-detail.is-v2 .sol-why-card p {
           color: #475569;
           font-size: 13px;
           line-height: 20px;
@@ -2480,16 +2975,16 @@ export default function SolutionDetail({
           line-height: 24px;
         }
 
-        /* ---- Cloud & Platform: Our Approach matched to the reference —
+        /* ---- v2 layout (Cloud & Platform, Data & Intelligence): Our Approach matched to the reference —
            centred intro, narrow numbered list with the number centred
            against each step. ---- */
-        .solution-detail[data-solution='cloud-platforms'] .sol-approach .section-pill {
+        .solution-detail.is-v2 .sol-approach .section-pill {
           display: flex;
           width: fit-content;
           margin-left: auto;
           margin-right: auto;
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-approach h2 {
+        .solution-detail.is-v2 .sol-approach h2 {
           max-width: 900px;
           margin: 24px auto 0;
           font-size: 56px;
@@ -2497,36 +2992,36 @@ export default function SolutionDetail({
           font-weight: 500;
           letter-spacing: -0.02em;
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-approach .sol-lead {
+        .solution-detail.is-v2 .sol-approach .sol-lead {
           max-width: 680px;
           margin-top: 20px;
           font-size: 18px;
           line-height: 26px;
           color: #475569;
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-approach-steps {
+        .solution-detail.is-v2 .sol-approach-steps {
           max-width: 640px;
           margin-top: 24px;
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-approach-steps li {
+        .solution-detail.is-v2 .sol-approach-steps li {
           grid-template-columns: 56px 1fr;
           align-items: center;
           gap: 26px;
           padding: 44px 0 16px;
           border-bottom: 1px solid #EEF1F5;
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-approach-steps .num {
+        .solution-detail.is-v2 .sol-approach-steps .num {
           text-align: center;
           font-size: 22px;
           line-height: 28px;
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-approach-steps strong {
+        .solution-detail.is-v2 .sol-approach-steps strong {
           margin-bottom: 4px;
           font-size: 20px;
           line-height: 28px;
           font-weight: 600;
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-approach-steps p {
+        .solution-detail.is-v2 .sol-approach-steps p {
           font-size: 13px;
           line-height: 21px;
           color: #475569;
@@ -2711,20 +3206,644 @@ export default function SolutionDetail({
           }
         }
 
-        /* ---- Cloud & Platform: capabilities intro sized to the reference;
+        /* ---- v2 layout (Cloud & Platform, Data & Intelligence): capabilities intro sized to the reference;
            the list uses the shared hover-reveal behaviour. ---- */
-        .solution-detail[data-solution='cloud-platforms'] .sol-cap-intro h2 {
+        .solution-detail.is-v2 .sol-cap-intro h2 {
           max-width: 800px;
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-cap-intro .sol-cap-title-line,
-        .solution-detail[data-solution='cloud-platforms'] .sol-cap-intro .blue-accent {
+        .solution-detail.is-v2 .sol-cap-intro .sol-cap-title-line,
+        .solution-detail.is-v2 .sol-cap-intro .blue-accent {
           display: inline;
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-cap-intro .sol-cap-title-line::after {
+        .solution-detail.is-v2 .sol-cap-intro .sol-cap-title-line::after {
           content: ' ';
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-cap-intro .sol-lead {
+        .solution-detail.is-v2 .sol-cap-intro .sol-lead {
           max-width: 760px;
+        }
+
+        /* ---- Stacked two-line headings (accent line, then the rest). ---- */
+        .solution-detail .sol-challenges h2.is-stacked .blue-accent {
+          display: block;
+        }
+        .solution-detail.is-v2 .sol-cap-intro h2.is-stacked .sol-cap-title-line,
+        .solution-detail.is-v2 .sol-cap-intro h2.is-stacked .blue-accent {
+          display: block;
+        }
+        .solution-detail.is-v2 .sol-cap-intro h2.is-stacked .sol-cap-title-line::after {
+          content: none;
+        }
+
+        /* ---- Business Outcomes: photo + numbered outcome list ---- */
+        .sol-bo { padding: 72px 0 96px; background: #FFFFFF; }
+        .sol-bo-head { max-width: 720px; }
+        .sol-bo-head .section-pill { margin-bottom: 32px; }
+        .solution-detail .sol-bo h2 {
+          max-width: none;
+          margin: 0 0 18px;
+          font-size: 52px;
+          line-height: 60px;
+          font-weight: 500;
+          letter-spacing: -0.02em;
+        }
+        .sol-bo h2 .blue-accent,
+        .sol-bo-title-after { display: block; }
+        .sol-bo .sol-lead {
+          max-width: 610px;
+          margin: 0;
+          font-size: 16px;
+          line-height: 24px;
+          color: #475569;
+        }
+        .sol-bo-panel {
+          display: grid;
+          grid-template-columns: minmax(0, 592px) minmax(0, 1fr);
+          gap: 20px;
+          margin-top: 36px;
+          padding: 20px;
+          border-radius: 24px;
+          background: #F8FAFC;
+        }
+        .sol-bo-media {
+          min-height: 564px;
+          border-radius: 16px;
+          overflow: hidden;
+          background: #E2E8F0;
+        }
+        .sol-bo-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .sol-bo-list {
+          list-style: none;
+          margin: 0;
+          padding: 0 12px;
+          display: flex;
+          flex-direction: column;
+          border-radius: 16px;
+          background: #FFFFFF;
+        }
+        .sol-bo-list li {
+          position: relative;
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          padding: 20px 64px 20px 24px;
+          border-bottom: 1px solid #EEF1F5;
+        }
+        .sol-bo-list li:last-child { border-bottom: 0; }
+        .sol-bo-num {
+          position: absolute;
+          top: 24px;
+          right: 12px;
+          font-size: 16px;
+          color: var(--primary);
+        }
+        .sol-bo-list h3 {
+          margin: 0 0 8px;
+          font-size: 18px;
+          line-height: 26px;
+          font-weight: 500;
+          color: var(--heading);
+        }
+        .sol-bo-list p {
+          margin: 0;
+          font-size: 13px;
+          line-height: 20px;
+          color: #475569;
+        }
+
+        /* ---- Intelligence architecture flow ---- */
+        .sol-flow { padding: 96px 0 120px; background: #FFFFFF; }
+        .sol-flow-head { text-align: center; }
+        .sol-flow-head .section-pill { margin: 0 auto 36px; }
+        .solution-detail .sol-flow h2 {
+          max-width: none;
+          margin: 0;
+          font-size: 48px;
+          line-height: 60px;
+          font-weight: 500;
+          letter-spacing: -0.02em;
+        }
+        .sol-flow-title-line,
+        .sol-flow h2 .blue-accent { display: block; }
+        .sol-flow h2.is-accent-first .sol-flow-title-line { color: var(--primary); }
+        .sol-flow h2.is-accent-first .blue-accent { color: var(--heading); }
+        .sol-flow-lead {
+          max-width: 760px;
+          margin: 18px auto 0;
+          font-size: 16px;
+          line-height: 24px;
+          color: #475569;
+        }
+        .sol-flow-diagram {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-top: 72px;
+          padding-top: 40px;
+        }
+        .sol-flow-col {
+          flex: none;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          height: 232px;
+        }
+        /* Label sits just above its card without shifting the card off the
+           shared centre line the connectors are drawn to. */
+        .sol-flow-label {
+          height: 16px;
+          margin: -28px 0 12px;
+          font-size: 12px;
+          line-height: 16px;
+          letter-spacing: 0.02em;
+          text-transform: uppercase;
+          white-space: nowrap;
+          color: var(--primary);
+        }
+        .sol-flow-sources { width: 172px; }
+        .sol-flow-sources ul {
+          list-style: none;
+          margin: 0;
+          padding: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+        .sol-flow-sources li {
+          display: flex;
+          align-items: center;
+          height: 40px;
+          padding: 0 10px;
+          box-sizing: border-box;
+          border: 1px solid #E2E8F0;
+          border-radius: 6px;
+          background: #FFFFFF;
+          font-size: 13px;
+          white-space: nowrap;
+          color: var(--heading);
+        }
+        .sol-flow-link {
+          flex: none;
+          height: 232px;
+          overflow: visible;
+        }
+        .sol-flow-link.w46 { width: 46px; }
+        .sol-flow-link.w40 { width: 40px; }
+        .sol-flow-link path {
+          fill: none;
+          stroke: var(--primary);
+          stroke-width: 1.5;
+          stroke-dasharray: 5 4;
+          animation: solFlowDash 1.4s linear infinite;
+        }
+        @keyframes solFlowDash { to { stroke-dashoffset: -18; } }
+        .sol-flow-card { border-radius: 16px; box-sizing: border-box; }
+        .sol-flow-integration {
+          width: 225px;
+          height: 96px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 10px;
+          background: #EEF0F4;
+          text-align: center;
+        }
+        .sol-flow-integration strong { font-size: 14px; font-weight: 400; color: var(--heading); }
+        .sol-flow-integration span { font-size: 11px; color: #94A3B8; }
+        .sol-flow-analytics {
+          width: 260px;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 12px;
+          padding: 16px;
+          border-radius: 12px;
+          background: var(--primary);
+          box-shadow: 0 18px 40px rgba(52, 136, 255, 0.25);
+        }
+        .sol-flow-analytics span {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          height: 36px;
+          border-radius: 8px;
+          background: rgba(255, 255, 255, 0.18);
+          color: #FFFFFF;
+          font-size: 13px;
+        }
+        .sol-flow-dashboards { width: 192px; display: flex; flex-direction: column; gap: 24px; }
+        .sol-flow-dash {
+          height: 96px;
+          padding: 14px 16px;
+          border-radius: 14px;
+          background: #EEF0F4;
+        }
+        .sol-flow-dash > span { display: block; font-size: 13px; color: var(--heading); }
+        .sol-flow-dash svg { display: block; width: 100%; height: 40px; margin-top: 8px; }
+        .sol-flow-dash .axis { fill: none; stroke: #94A3B8; stroke-width: 1; }
+        .sol-flow-dash .line { fill: none; stroke: var(--primary); stroke-width: 1.4; stroke-linejoin: round; }
+        .sol-flow-bars {
+          display: flex;
+          align-items: flex-end;
+          gap: 4px;
+          height: 34px;
+          margin-top: 12px;
+        }
+        .sol-flow-bars i { flex: 1; background: #9EC5FF; }
+        .sol-flow-bars i.is-strong { background: var(--primary); }
+        .sol-flow-decisions {
+          width: 180px;
+          height: 132px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 12px;
+          background: #D6E6FF;
+          font-size: 14px;
+          color: var(--heading);
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .sol-flow-link path { animation: none; }
+        }
+        @media (max-width: 1240px) {
+          .sol-flow-diagram {
+            overflow-x: auto;
+            justify-content: flex-start;
+            padding-bottom: 12px;
+          }
+        }
+        @media (max-width: 900px) {
+          .sol-flow-diagram {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 20px;
+            overflow: visible;
+            margin-top: 48px;
+            padding-top: 0;
+          }
+          .sol-flow-link { display: none; }
+          .sol-flow-col { height: auto; width: auto; }
+          .sol-flow-label { margin: 0 0 10px; height: auto; }
+          .sol-flow-sources ul { flex-direction: row; flex-wrap: wrap; }
+          .sol-flow-integration,
+          .sol-flow-analytics,
+          .sol-flow-dashboards,
+          .sol-flow-decisions { width: 100%; }
+          .sol-flow-dashboards { flex-direction: row; }
+          .sol-flow-dashboards > * { flex: 1; }
+          .solution-detail .sol-flow h2 { font-size: 34px; line-height: 42px; }
+        }
+
+        /* ---- Engineering workflow (stage cards + feedback loop) ---- */
+        .sol-pipe { padding: 96px 0 96px; background: #FFFFFF; }
+        .sol-pipe-head { text-align: center; }
+        .sol-pipe-head .section-pill { margin: 0 auto 36px; }
+        .solution-detail .sol-pipe h2 {
+          max-width: none;
+          margin: 0;
+          font-size: 48px;
+          line-height: 60px;
+          font-weight: 500;
+          letter-spacing: -0.02em;
+        }
+        .sol-pipe h2 .blue-accent,
+        .sol-pipe-title-after { display: block; }
+        .sol-pipe-title-after { color: var(--heading); }
+        .sol-pipe-lead {
+          max-width: 760px;
+          margin: 18px auto 0;
+          font-size: 16px;
+          line-height: 24px;
+          color: #475569;
+        }
+        .sol-pipe-flow { position: relative; margin-top: 92px; padding-bottom: 72px; }
+        .sol-pipe-stages {
+          list-style: none;
+          margin: 0;
+          padding: 0;
+          display: grid;
+          grid-template-columns: 1fr 1fr 1.15fr 1fr 1fr;
+          align-items: center;
+          gap: 34px;
+          position: relative;
+          z-index: 1;
+        }
+        .sol-pipe-stage {
+          display: flex;
+          flex-direction: column;
+          padding: 12px;
+          border: 1px solid #E8ECF2;
+          border-radius: 12px;
+          background: #FFFFFF;
+          transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+        }
+        .sol-pipe-stage:hover {
+          border-color: #BFD6FF;
+          box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
+          transform: translateY(-3px);
+        }
+        .sol-pipe-stage-top {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 26px;
+          font-size: 12px;
+          letter-spacing: 0.02em;
+          text-transform: uppercase;
+          color: var(--primary);
+        }
+        .sol-pipe-stage-top i { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
+        .sol-pipe-stage h3 {
+          margin: 0 0 6px;
+          font-size: 14px;
+          line-height: 20px;
+          font-weight: 600;
+          color: var(--heading);
+        }
+        .sol-pipe-stage p {
+          margin: 0 0 16px;
+          font-size: 12px;
+          line-height: 18px;
+          color: #64748B;
+        }
+        .sol-pipe-tags { display: flex; gap: 8px; margin-top: auto; }
+        .sol-pipe-tags span {
+          flex: 1;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          height: 38px;
+          padding: 0 8px;
+          border-radius: 6px;
+          background: #EEF0F4;
+          font-size: 12px;
+          color: var(--heading);
+          white-space: nowrap;
+        }
+        .sol-pipe-stage.is-highlight {
+          min-height: 236px;
+          border-color: var(--primary);
+          background: #EAF2FF;
+          text-align: center;
+        }
+        .sol-pipe-stage.is-highlight .sol-pipe-stage-top { margin-bottom: 18px; text-align: left; }
+        .sol-pipe-stage.is-highlight h3 { margin-bottom: 14px; }
+        .sol-pipe-stage.is-highlight p { margin-bottom: 24px; padding: 0 12px; }
+        .sol-pipe-stage.is-highlight .sol-pipe-tags span { flex: none; background: #FFFFFF; padding: 0 10px; }
+        .sol-pipe-stage.is-highlight .sol-pipe-tags { justify-content: center; }
+        /* Feedback loop: a bracket from under stage 1 to under stage 5. */
+        .sol-pipe-loop {
+          position: absolute;
+          left: 9%;
+          right: 9%;
+          bottom: 30px;
+          height: 72px;
+          border: 1px solid var(--primary);
+          border-top: 0;
+          border-radius: 0 0 24px 24px;
+        }
+        .sol-pipe-loop span {
+          position: absolute;
+          left: 50%;
+          bottom: -9px;
+          transform: translateX(-50%);
+          padding: 0 12px;
+          background: #FFFFFF;
+          font-size: 12px;
+          line-height: 18px;
+          color: var(--primary);
+          white-space: nowrap;
+        }
+        @media (max-width: 1100px) {
+          .sol-pipe-stages { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+          .sol-pipe-loop { display: none; }
+          .sol-pipe-flow { padding-bottom: 0; }
+        }
+        @media (max-width: 700px) {
+          .sol-pipe-stages { grid-template-columns: 1fr; }
+          .solution-detail .sol-pipe h2 { font-size: 34px; line-height: 42px; }
+        }
+
+        /* ---- Leadership framework (pyramid) ---- */
+        .sol-fw { padding: 96px 0 104px; background: #FFFFFF; }
+        .sol-fw-head { text-align: center; }
+        .sol-fw-head .section-pill { margin: 0 auto 36px; }
+        .solution-detail .sol-fw h2 {
+          max-width: none;
+          margin: 0;
+          font-size: 48px;
+          line-height: 60px;
+          font-weight: 500;
+          letter-spacing: -0.02em;
+        }
+        .sol-fw h2 .blue-accent,
+        .sol-fw-title-after { display: block; }
+        .sol-fw-title-after { color: var(--heading); }
+        .sol-fw-lead { margin: 18px auto 0; max-width: 720px; font-size: 16px; line-height: 24px; color: #475569; }
+        .sol-fw-stage {
+          position: relative;
+          list-style: none;
+          width: 970px;
+          margin: 88px auto 0;
+          padding: 0;
+          transform: translateX(-5px);
+        }
+        .sol-fw-row { position: absolute; left: 0; width: 970px; }
+        .sol-fw-bar {
+          position: absolute;
+          top: 0;
+          bottom: 0;
+          border-radius: 0 45px 45px 0;
+          background: linear-gradient(90deg, #F8F9FB 0%, #EEF1F6 100%);
+          transition: background-color .3s ease, box-shadow .3s ease;
+        }
+        .sol-fw-step { position: absolute; top: 0; left: 0; overflow: visible; }
+        .sol-fw-step polygon { transition: filter .3s ease; }
+        .sol-fw-num { fill: #FFFFFF; font-size: 18px; font-weight: 700; font-family: inherit; }
+        .sol-fw-copy {
+          position: absolute;
+          top: 50%;
+          transform: translateY(-50%);
+        }
+        .sol-fw-copy h3 { margin: 0 0 6px; font-size: 15px; line-height: 22px; font-weight: 600; color: #0F1E3D; }
+        .sol-fw-copy h3, .sol-fw-copy p { white-space: nowrap; }
+        .sol-fw-copy p { margin: 0; font-size: 13px; line-height: 19px; color: #475569; }
+        .sol-fw-mobile-num { display: none; }
+        .sol-fw-icon {
+          position: absolute;
+          top: 12px;
+          width: 66px;
+          height: 66px;
+          border-radius: 50%;
+          background: #D6E6FF;
+          color: var(--primary);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: transform .3s cubic-bezier(0.22, 1, 0.36, 1), background-color .3s ease, color .3s ease;
+        }
+        .sol-fw-row:hover .sol-fw-icon { transform: scale(1.08); background: var(--primary); color: #FFFFFF; }
+        .sol-fw-row:hover .sol-fw-step polygon { filter: brightness(1.04) saturate(1.1); }
+        .sol-fw-row:hover .sol-fw-bar { box-shadow: 0 10px 24px -18px rgba(15, 30, 61, .35); }
+
+        @media (max-width: 1060px) {
+          .sol-fw-stage { width: auto; height: auto !important; margin-top: 56px; transform: none; display: grid; gap: 12px; }
+          .sol-fw-row { position: relative; top: auto !important; width: auto; height: auto !important; display: flex; align-items: center; gap: 16px; padding: 18px 20px; border-radius: 16px; background: #F4F6FA; }
+          .sol-fw-bar, .sol-fw-step { display: none; }
+          .sol-fw-copy { position: static; transform: none; width: auto !important; flex: 1; }
+          .sol-fw-copy h3, .sol-fw-copy p { white-space: normal; }
+          .sol-fw-mobile-num { display: block; margin-bottom: 4px; color: var(--primary); font-style: italic; font-size: 14px; }
+          .sol-fw-icon { position: static; width: 56px; height: 56px; flex-shrink: 0; order: -1; }
+          .solution-detail .sol-fw h2 { font-size: 34px; line-height: 42px; }
+        }
+
+        /* ---- Business use cases (tabs) ---- */
+        .sol-uct { padding: 96px 0 96px; background: #FFFFFF; }
+        .sol-uct-head { max-width: 640px; }
+        .sol-uct-head .section-pill { margin-bottom: 36px; }
+        .solution-detail .sol-uct h2 {
+          max-width: none;
+          margin: 0 0 22px;
+          font-size: 52px;
+          line-height: 60px;
+          font-weight: 500;
+          letter-spacing: -0.02em;
+          color: var(--heading);
+        }
+        .sol-uct-title-line, .sol-uct h2 .blue-accent { display: block; }
+        .sol-uct-lead { margin: 0; font-size: 16px; line-height: 24px; color: #475569; }
+        .sol-uct-body {
+          display: grid;
+          grid-template-columns: 480px minmax(0, 1fr);
+          gap: 20px;
+          margin-top: 40px;
+          align-items: start;
+        }
+        .sol-uct-tabs { display: flex; flex-direction: column; gap: 12px; }
+        .sol-uct-tab {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          height: 68px;
+          padding: 0 26px;
+          border: none;
+          border-radius: 14px;
+          background: transparent;
+          color: var(--heading);
+          font: inherit;
+          font-size: 16px;
+          font-weight: 500;
+          text-align: left;
+          cursor: pointer;
+          transition: background-color .3s ease, color .3s ease;
+        }
+        .sol-uct-tab .num { color: var(--primary); font-style: italic; font-size: 20px; font-weight: 500; min-width: 24px; transition: color .3s ease; }
+        .sol-uct-tab:hover { background: #F3F6FB; }
+        .sol-uct-tab.is-active { background: var(--primary); color: #FFFFFF; }
+        .sol-uct-tab.is-active .num { color: #FFFFFF; }
+        .sol-uct-tab:focus-visible { outline: 2px solid #9EC5FF; outline-offset: 2px; }
+        .sol-uct-panel { min-height: 308px; padding: 24px 24px 32px; border-radius: 16px; background: #F7F8FA; }
+        .sol-uct-panel-inner { animation: solUctIn .45s cubic-bezier(0.22, 1, 0.36, 1); }
+        @keyframes solUctIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+        .sol-uct-panel .num { display: block; color: var(--primary); font-style: italic; font-size: 20px; line-height: 24px; }
+        .sol-uct-panel h3 { margin: 4px 0 18px; font-size: 24px; line-height: 32px; font-weight: 500; color: var(--heading); }
+        .sol-uct-rule { height: 1px; background: #DCE1E8; margin-bottom: 24px; }
+        .sol-uct-help { margin-bottom: 18px; font-size: 14px; font-weight: 600; color: var(--primary); }
+        .sol-uct-panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+        .sol-uct-panel li { display: flex; align-items: center; gap: 10px; font-size: 15px; line-height: 20px; color: var(--heading); }
+        .sol-uct-panel li svg { color: #22A447; flex-shrink: 0; }
+        @media (prefers-reduced-motion: reduce) { .sol-uct-panel-inner { animation: none; } }
+        @media (max-width: 1000px) {
+          .sol-uct-body { grid-template-columns: 1fr; }
+          .solution-detail .sol-uct h2 { font-size: 36px; line-height: 44px; }
+        }
+
+        /* ---- Business use cases ---- */
+        .sol-uc { padding: 96px 0 72px; background: #FFFFFF; }
+        .sol-uc-head { max-width: 640px; }
+        .sol-uc-head .section-pill { margin-bottom: 36px; }
+        .solution-detail .sol-uc h2 {
+          max-width: none;
+          margin: 0 0 22px;
+          font-size: 52px;
+          line-height: 60px;
+          font-weight: 500;
+          letter-spacing: -0.02em;
+        }
+        .sol-uc-title-line,
+        .sol-uc h2 .blue-accent { display: block; }
+        .sol-uc .sol-lead {
+          max-width: 620px;
+          margin: 0;
+          font-size: 16px;
+          line-height: 24px;
+          color: #475569;
+        }
+        .sol-uc-grid {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 20px;
+          margin-top: 36px;
+        }
+        .sol-uc-card {
+          padding: 24px 24px 26px;
+          border-radius: 16px;
+          background: #F8FAFC;
+          transition: background-color 0.25s ease, transform 0.25s ease;
+        }
+        .sol-uc-card:hover { background: #EFF4FC; transform: translateY(-3px); }
+        .sol-uc-icon { display: block; width: 32px; height: 32px; color: var(--primary); }
+        .sol-uc-card h3 {
+          margin: 16px 0 12px;
+          font-size: 17px;
+          line-height: 20px;
+          font-weight: 500;
+          color: var(--heading);
+        }
+        .sol-uc-card p {
+          margin: 0;
+          font-size: 13px;
+          line-height: 18px;
+          color: #475569;
+        }
+        .solution-detail .sol-uc h2.is-inline { max-width: 760px; }
+        .sol-uc h2.is-inline .blue-accent { display: inline; }
+        .sol-uc.is-large .sol-uc-head .section-pill { margin-bottom: 36px; }
+        .sol-uc.is-large .sol-uc-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 60px 20px;
+          margin-top: 60px;
+        }
+        .sol-uc.is-large .sol-uc-card {
+          display: flex;
+          flex-direction: column;
+          min-height: 310px;
+          padding: 36px;
+          border-radius: 32px;
+          background: #EFF1F5;
+        }
+        .sol-uc.is-large .sol-uc-icon { width: 80px; height: 80px; }
+        .sol-uc.is-large .sol-uc-card h3 {
+          margin: auto 0 10px;
+          font-size: 24px;
+          line-height: 32px;
+        }
+        .sol-uc.is-large .sol-uc-card p {
+          font-size: 16px;
+          line-height: 20px;
+        }
+        @media (max-width: 990px) {
+          .sol-bo-panel { grid-template-columns: 1fr; }
+          .sol-bo-media { min-height: 300px; }
+          .sol-uc-grid,
+          .sol-uc.is-large .sol-uc-grid { grid-template-columns: 1fr 1fr; gap: 20px; }
+          .solution-detail .sol-bo h2,
+          .solution-detail .sol-uc h2 { font-size: 36px; line-height: 44px; }
+        }
+        @media (max-width: 600px) {
+          .sol-uc-grid,
+          .sol-uc.is-large .sol-uc-grid { grid-template-columns: 1fr; }
         }
 
         @media (max-width: 900px) {
@@ -2906,33 +4025,33 @@ export default function SolutionDetail({
           .sol-arch-figure .arch-card { transition: none; }
           .sol-arch-figure.is-ready .arch-card:hover { transform: none; }
         }
-        /* Cloud & Platform: left-aligned header (accent first) above the
+        /* v2 layout: left-aligned header (accent first) above the
            layered-stack diagram, per the reference. */
-        .solution-detail[data-solution='cloud-platforms'] .sol-architecture.has-diagram .sol-architecture-header {
+        .solution-detail.is-v2 .sol-architecture.has-diagram .sol-architecture-header {
           max-width: 760px;
           margin: 0 0 56px;
           text-align: left;
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-architecture.has-diagram .section-pill {
+        .solution-detail.is-v2 .sol-architecture.has-diagram .section-pill {
           margin: 0 0 32px;
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-architecture.has-diagram h2 {
+        .solution-detail.is-v2 .sol-architecture.has-diagram h2 {
           max-width: 780px;
           margin: 0;
           font-size: 50px;
           line-height: 60px;
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-architecture.has-diagram .sol-arch-title-line {
+        .solution-detail.is-v2 .sol-architecture.has-diagram .sol-arch-title-line {
           color: #3488FF;
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-architecture.has-diagram .sol-architecture-header .blue-accent {
+        .solution-detail.is-v2 .sol-architecture.has-diagram .sol-architecture-header .blue-accent {
           color: var(--heading);
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-architecture.has-diagram .sol-lead {
+        .solution-detail.is-v2 .sol-architecture.has-diagram .sol-lead {
           max-width: 740px;
           margin-left: 0;
         }
-        .solution-detail[data-solution='cloud-platforms'] .sol-arch-figure {
+        .solution-detail.is-v2 .sol-arch-figure {
           max-width: 1072px;
         }
 
@@ -3516,8 +4635,8 @@ export default function SolutionDetail({
             font-size: 36px;
             line-height: 44px;
           }
-          .solution-detail[data-solution='cloud-platforms'] .sol-approach h2,
-          .solution-detail[data-solution='cloud-platforms'] .sol-why h2 {
+          .solution-detail.is-v2 .sol-approach h2,
+          .solution-detail.is-v2 .sol-why h2 {
             font-size: 36px;
             line-height: 44px;
           }

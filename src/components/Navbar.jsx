@@ -201,13 +201,12 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
       col1: {
         header: 'CAPABILITIES ↗',
         items: [
-          'AI Automation',
+          'Intelligent Automation',
           'Enterprise Solutions',
           'Cloud Platforms',
-          'CAPABILITIES',
-          'Services',
-          'Data & Insights',
-          'Quality Engineering'
+          'Data & Intelligence',
+          'Quality Engineering',
+          'CTO as a Service'
         ]
       },
       col2: {

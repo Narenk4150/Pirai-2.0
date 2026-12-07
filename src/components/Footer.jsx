@@ -144,9 +144,9 @@ export default function Footer({ onNavigate }) {
                 <li><span onClick={() => handleNavigate('AI & Intelligent Automation')}>AI & Intelligent Automation</span></li>
                 <li><span onClick={() => handleNavigate('Enterprise Engineering')}>Enterprise Engineering</span></li>
                 <li><span onClick={() => handleNavigate('Cloud & Platform Systems')}>Cloud & Platform Systems</span></li>
-                <li><span onClick={() => handleNavigate('solutions')}>Data & Intelligence</span></li>
-                <li><span onClick={() => handleNavigate('solutions')}>Quality & Reliability</span></li>
-                <li><span onClick={() => handleNavigate('solutions')}>CTO as Service</span></li>
+                <li><span onClick={() => handleNavigate('Data & Intelligence')}>Data & Intelligence</span></li>
+                <li><span onClick={() => handleNavigate('Quality & Reliability')}>Quality & Reliability</span></li>
+                <li><span onClick={() => handleNavigate('CTO as Service')}>CTO as Service</span></li>
               </ul>
             </div>
 
