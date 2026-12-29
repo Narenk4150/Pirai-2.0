@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import DemoModal from '../components/DemoModal';
+import CTABanner from '../components/CTABanner';
 import CareersCTA from '../components/careers/CareersCTA';
 import CareerDetail from '../components/careers/CareerDetail';
 import { getJobById } from '../data/careers';
@@ -30,6 +31,12 @@ export default function CareerDetailPage() {
         <CareersCTA
           onExplorePositions={() => navigate('/careers#open-positions')}
           onSubmitProfile={() => setModalOpen(true)}
+        />
+        <CTABanner
+          onDiscussChallenge={() => setModalOpen(true)}
+          onExploreSolutions={() => {
+            window.location.href = '/#solutions';
+          }}
         />
       </main>
 

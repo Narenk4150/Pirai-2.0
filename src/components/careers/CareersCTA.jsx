@@ -57,7 +57,7 @@ export default function CareersCTA({ onExplorePositions, onSubmitProfile }) {
           font-family: 'Poppins', sans-serif;
           font-size: 40px;
           line-height: 50px;
-          font-weight: 600;
+          font-weight: 500;
           color: var(--heading);
         }
         .careers-cta .blue-accent {

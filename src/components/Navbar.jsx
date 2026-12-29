@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { X, Menu } from 'lucide-react';
 import Button from './Button';
 import { getSolutionIdFromLabel } from '../data/solutions';
+import { BLOG_POSTS } from '../data/blog';
 
 const PAGE_ROUTES = {
   home: '/',
@@ -36,6 +37,11 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
   const [activeDropdown, setActiveDropdown] = useState(null); // Default closed, user can click or hover
   const [isScrolled, setIsScrolled] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
+  // Auto-hide: tucked away while scrolling down, back on scroll up or
+  // when the cursor reaches the top edge of the window.
+  const [hiddenByScroll, setHiddenByScroll] = useState(false);
+  const [cursorAtTop, setCursorAtTop] = useState(false);
+  const lastScrollY = useRef(0);
   const navRef = useRef(null);
 
   // Close dropdown on click outside
@@ -56,13 +62,40 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
       if (typeof lenisY === 'number') return lenisY;
       return window.scrollY || document.documentElement.scrollTop || 0;
     };
+    const HIDE_AFTER = 160; // always visible near the top of the page
+    // Distance to travel in one direction before toggling, so smooth-scroll
+    // momentum and small wobbles don't make the bar flicker.
+    const HIDE_TRAVEL = 24;
+    const SHOW_TRAVEL = 12;
+    let travel = 0;
+    let direction = 0;
     const syncScroll = () => {
       const y = readY();
       const progress = Math.min(1, Math.max(0, y / FADE_RANGE));
       setScrollProgress(progress);
       setIsScrolled(progress > 0.12);
+
+      const delta = y - lastScrollY.current;
+      lastScrollY.current = y;
+      if (y <= HIDE_AFTER) {
+        travel = 0;
+        direction = 0;
+        setHiddenByScroll(false);
+        return;
+      }
+      if (delta === 0) return;
+      const dir = delta > 0 ? 1 : -1;
+      if (dir !== direction) {
+        direction = dir;
+        travel = 0;
+      }
+      travel += Math.abs(delta);
+      if (dir > 0 && travel >= HIDE_TRAVEL) setHiddenByScroll(true);
+      else if (dir < 0 && travel >= SHOW_TRAVEL) setHiddenByScroll(false);
     };
 
+    lastScrollY.current = readY();
+    setHiddenByScroll(false);
     syncScroll();
     window.addEventListener('scroll', syncScroll, { passive: true });
     document.addEventListener('scroll', syncScroll, { passive: true });
@@ -88,6 +121,24 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
       boundLenis?.off?.('scroll', syncScroll);
     };
   }, [location.pathname]);
+
+  // Reveal when the cursor reaches the top of the window; keep it shown
+  // while the cursor stays over the bar (hysteresis avoids flicker).
+  useEffect(() => {
+    const REVEAL_AT = 110;
+    const RELEASE_AT = 170;
+    const onMove = (event) => {
+      if (event.clientY <= REVEAL_AT) setCursorAtTop(true);
+      else if (event.clientY > RELEASE_AT) setCursorAtTop(false);
+    };
+    const onLeave = () => setCursorAtTop(false);
+    window.addEventListener('mousemove', onMove, { passive: true });
+    document.documentElement.addEventListener('mouseleave', onLeave);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      document.documentElement.removeEventListener('mouseleave', onLeave);
+    };
+  }, []);
 
   const scrollToTarget = (target) => {
     if (target === 'home') {
@@ -151,13 +202,12 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
       col1: {
         header: 'CAPABILITIES ↗',
         items: [
-          'AI Automation',
+          'Intelligent Automation',
           'Enterprise Solutions',
           'Cloud Platforms',
-          'CAPABILITIES',
-          'Services',
-          'Data & Insights',
-          'Quality Engineering'
+          'Data & Intelligence',
+          'Quality Engineering',
+          'CTO as a Service'
         ]
       },
       col2: {
@@ -252,30 +302,28 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
     Enquire: 'contact',
   };
 
+  // Default spotlight: the newest article on the blog.
+  const latestPost = BLOG_POSTS[0];
   const defaultSpotlight = {
-    title: 'From POC To Production: Scaling AI',
-    desc: 'How We Take Enterprise AI Concepts And Transition Them Into High-Performance Operational Infrastructure.',
-    footer: 'Engineering Perspectives • 5 Min Read',
-    target: 'blog',
-    image: '/images/featured_insight.png',
+    title: latestPost.cardTitle || latestPost.title,
+    desc: latestPost.excerpt,
+    footer: `Engineering Perspectives • ${latestPost.readTime}`,
+    path: `/blog/${latestPost.id}`,
+    image: latestPost.image,
   };
 
   const isSolutionPage = location.pathname.startsWith('/solutions');
   const menuOpen = Boolean(activeDropdown) || mobileMenuOpen;
   const showLightChrome = isScrolled || menuOpen;
   const navFade = menuOpen ? 1 : scrollProgress;
+  const isHidden = hiddenByScroll && !cursorAtTop && !menuOpen;
 
   return (
     <header
-      className={`custom-glass-navbar-header${showLightChrome ? ' is-scrolled' : ''}${activeDropdown ? ' is-menu-open' : ''}${isSolutionPage ? ' is-on-solution' : ''}`}
+      className={`custom-glass-navbar-header${showLightChrome ? ' is-scrolled' : ''}${activeDropdown ? ' is-menu-open' : ''}${isSolutionPage ? ' is-on-solution' : ''}${isHidden ? ' is-hidden' : ''}`}
       ref={navRef}
       style={{
         '--nav-fade': navFade,
-        backgroundColor: `rgba(255, 255, 255, ${0.58 * navFade})`,
-        backdropFilter: navFade > 0.02 ? `blur(${18 * navFade}px) saturate(${100 + 60 * navFade}%)` : 'none',
-        WebkitBackdropFilter: navFade > 0.02 ? `blur(${18 * navFade}px) saturate(${100 + 60 * navFade}%)` : 'none',
-        borderBottomColor: `rgba(255, 255, 255, ${0.38 * navFade})`,
-        boxShadow: navFade > 0.05 ? `0 8px 28px rgba(15, 23, 42, ${0.06 * navFade})` : 'none',
       }}
     >
       <div className="container navbar-container">
@@ -283,13 +331,13 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
         {/* Logo (Left): Pirai brand mark */}
         <div className="brand-logo" onClick={() => handleLinkClick('home')}>
           <img
-            src="/images/Homepage/pirai-logo.png"
+            src="/images/Homepage/Hero%20Section/Pirai_Logo.svg"
             alt="Pirai"
             className="brand-logo-img"
           />
           {isSolutionPage && (
             <img
-              src="/images/Homepage/pirai-logo.png"
+              src="/images/Homepage/Hero%20Section/Pirai_Logo.svg"
               alt=""
               aria-hidden="true"
               className="brand-logo-img brand-logo-img-light"
@@ -457,7 +505,15 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
                   return (
                     <div
                       className="spotlight-card-wrapper"
-                      onClick={() => handleLinkClick(spotlight.target)}
+                      onClick={() => {
+                        if (spotlight.path) {
+                          setActiveDropdown(null);
+                          setMobileMenuOpen(false);
+                          navigate(spotlight.path);
+                        } else {
+                          handleLinkClick(spotlight.target);
+                        }
+                      }}
                     >
                       <h4 className="spotlight-title">{spotlight.title}</h4>
                       <p className="spotlight-desc">{spotlight.desc}</p>
@@ -546,9 +602,45 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
           left: 0;
           right: 0;
           z-index: 1000;
-          height: 100px;
+          height: 112px;
           display: flex;
           align-items: center;
+          transform: translate3d(0, 0, 0);
+          /* Reveal: smooth, gently decelerating slide. Only transform is
+             animated on the header itself: opacity (or will-change:
+             opacity) here would stop the glass layer's backdrop-filter
+             from blurring the page behind it. */
+          transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+          will-change: transform;
+        }
+        /* The bar's contents fade with the slide instead. */
+        .custom-glass-navbar-header > .navbar-container {
+          opacity: 1;
+          transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        /* Auto-hide: slide fully out, including the 72px glass feather
+           below the bar, with a soft ease and a short content fade so it
+           never snaps. Keyboard focus inside the bar brings it back. */
+        .custom-glass-navbar-header.is-hidden {
+          transform: translate3d(0, calc(-100% - 80px), 0);
+          pointer-events: none;
+          transition: transform 0.55s cubic-bezier(0.65, 0, 0.35, 1);
+        }
+        .custom-glass-navbar-header.is-hidden > .navbar-container {
+          opacity: 0;
+          transition: opacity 0.4s ease 0.12s;
+        }
+        .custom-glass-navbar-header.is-hidden:focus-within {
+          transform: translate3d(0, 0, 0);
+          pointer-events: auto;
+        }
+        .custom-glass-navbar-header.is-hidden:focus-within > .navbar-container {
+          opacity: 1;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .custom-glass-navbar-header {
+            transition: none;
+          }
         }
 
         .navbar-container {
@@ -569,9 +661,9 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
         }
 
         .brand-logo-img {
-          height: 28px;
+          height: 32px;
           width: auto;
-          max-width: 110px;
+          max-width: 120px;
           display: block;
           object-fit: contain;
         }
@@ -584,7 +676,7 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
           filter: brightness(0) invert(1);
           opacity: calc(1 - var(--nav-fade, 0));
           pointer-events: none;
-          transition: opacity 0.15s linear;
+          transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .logo-blue-text {
@@ -606,7 +698,7 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
 
         .nav-item-wrapper {
           position: relative;
-          height: 100px;
+          height: 112px;
           display: flex;
           align-items: center;
         }
@@ -658,7 +750,7 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
 
         .custom-glass-navbar-header.is-on-solution .mobile-toggle {
           color: color-mix(in srgb, #ffffff calc((1 - var(--nav-fade, 0)) * 100%), #0f172a calc(var(--nav-fade, 0) * 100%));
-          transition: color 0.15s linear;
+          transition: color 0.35s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .nav-actions {
@@ -675,8 +767,8 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
           top: 100%;
           left: 0;
           right: 0;
-          height: calc(100vh - 100px);
-          min-height: calc(100vh - 100px);
+          height: calc(100vh - 112px);
+          min-height: calc(100vh - 112px);
           overflow-y: auto;
           animation: fullPageGlassSlideDown 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
           display: flex;

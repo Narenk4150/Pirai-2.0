@@ -1,52 +1,21 @@
 import React from 'react';
 import { Clock, Calendar } from 'lucide-react';
 import Button from './Button';
+import { BLOG_POSTS } from '../data/blog';
+
+// The five most recent articles: one featured card plus a 2x2 grid.
+const LATEST = BLOG_POSTS.slice(0, 5).map((post) => ({
+  id: post.id,
+  title: post.cardTitle || post.title,
+  excerpt: post.excerpt,
+  date: post.date,
+  readTime: post.readTime,
+  category: post.categoryLabel,
+  image: post.image,
+}));
 
 export default function InsightsSection({ onNavigate, onSelectPost }) {
-  const featuredArticle = {
-    id: 'poc-to-production-ai',
-    title: "From POC to Production: Scaling AI in Enterprise Operations",
-    excerpt: "Key considerations for moving AI initiatives from pilot to production-grade systems",
-    date: "May 15, 2026",
-    readTime: "8 min read",
-    category: "AI IMPLEMENTATION",
-    image: "/images/featured_insight.png"
-  };
-
-  const smallArticles = [
-    {
-      id: 'kubernetes-enterprise-scale',
-      title: "Kubernetes at Enterprise Scale",
-      date: "Jun 28, 2026",
-      readTime: "4 min read",
-      category: "CLOUD ENGINEERING",
-      image: "/images/insight_kubernetes.png"
-    },
-    {
-      id: 'modernizing-legacy-systems',
-      title: "Modernizing Legacy Systems",
-      date: "Jun 20, 2026",
-      readTime: "6 min read",
-      category: "AI IMPLEMENTATION",
-      image: "/images/insight_legacy.png"
-    },
-    {
-      id: 'roi-of-ai-automation',
-      title: "ROI of AI Automation",
-      date: "Jun 19, 2026",
-      readTime: "10 min read",
-      category: "AUTOMATION STRATEGY",
-      image: "/images/insight_roi.png"
-    },
-    {
-      id: 'scaling-ai-web-apps',
-      title: "Production: Scaling AI Web Apps",
-      date: "Jun 06, 2026",
-      readTime: "9 min read",
-      category: "ENTERPRISE ARCHITECTURE",
-      image: "/images/insight_scaling.png"
-    }
-  ];
+  const [featuredArticle, ...smallArticles] = LATEST;
 
   return (
     <section className="insights-section" id="insights">

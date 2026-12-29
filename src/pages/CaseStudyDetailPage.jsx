@@ -28,6 +28,15 @@ export default function CaseStudyDetailPage() {
       <main>
         <CaseStudyDetail study={study} />
         <CTABanner
+          {...(study.cta
+            ? {
+                title: study.cta.title,
+                titleAccent: study.cta.titleAccent,
+                body: study.cta.body,
+                primaryLabel: study.cta.primary,
+                className: 'cta-banner-section--wide',
+              }
+            : {})}
           onDiscussChallenge={() => setModalOpen(true)}
           onExploreSolutions={() => navigate('/')}
         />

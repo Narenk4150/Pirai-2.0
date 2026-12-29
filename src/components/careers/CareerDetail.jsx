@@ -7,27 +7,31 @@ export default function CareerDetail({ job, onApply }) {
   return (
     <article className="career-detail">
       <section className="cd-hero">
-        <div className="container">
+        <div className="container cd-grid">
           <div className="cd-department">{job.department}</div>
-          <h1>{job.title}</h1>
-          <div className="cd-meta">
-            <span>
-              <img src={CAREER_META_ICONS.location} alt="" width={16} height={16} />
-              {job.detailLocation || job.location}
-            </span>
-            <span>
-              <img src={CAREER_META_ICONS.experience} alt="" width={16} height={16} />
-              {job.detailExperience || job.experience}
-            </span>
+          <div className="cd-main">
+            <h1>{job.title}</h1>
+            <div className="cd-meta">
+              <span>
+                <img src={CAREER_META_ICONS.location} alt="" width={16} height={16} />
+                {job.detailLocation || job.location}
+              </span>
+              <span>
+                <img src={CAREER_META_ICONS.experience} alt="" width={16} height={16} />
+                {job.detailExperience || job.experience}
+              </span>
+            </div>
+            <Button variant="type2" size="hero" onClick={onApply}>
+              Apply Now
+            </Button>
           </div>
-          <Button variant="type2" size="hero" onClick={onApply}>
-            Apply Now
-          </Button>
         </div>
       </section>
 
       <section className="cd-body">
-        <div className="container cd-content">
+        <div className="container cd-grid">
+          <div aria-hidden="true" />
+          <div className="cd-content">
           <div className="cd-block">
             <h2>About the Role</h2>
             <p>{job.about}</p>
@@ -70,40 +74,51 @@ export default function CareerDetail({ job, onApply }) {
               See other Openings
             </Link>
           </div>
+          </div>
         </div>
       </section>
 
       <style>{`
+        /* Two columns, as on the jobs list: department | title + content. */
+        .cd-grid {
+          display: grid;
+          grid-template-columns: 305px minmax(0, 1fr);
+          column-gap: 0;
+        }
         .cd-hero {
-          padding: 140px 0 40px;
+          padding: 200px 0 38px;
           background: #FFFFFF;
-          border-bottom: 1px solid var(--border);
+          border-bottom: 1px solid #EEF1F5;
         }
         .cd-department {
+          padding-top: 6px;
           color: var(--primary);
-          font-size: 14px;
-          font-weight: 600;
-          margin-bottom: 12px;
+          font-size: 16px;
+          line-height: 22px;
+          font-weight: 400;
         }
         .cd-hero h1 {
-          margin: 0 0 18px;
-          font-size: 48px;
-          line-height: 58px;
-          font-weight: 600;
+          max-width: 560px;
+          margin: 0 0 40px;
+          font-size: 64px;
+          line-height: 76px;
+          font-weight: 500;
+          letter-spacing: -0.02em;
           color: var(--heading);
         }
         .cd-meta {
           display: flex;
           flex-wrap: wrap;
-          gap: 20px;
-          margin-bottom: 28px;
-          color: var(--body);
-          font-size: 15px;
+          gap: 12px 48px;
+          margin-bottom: 32px;
+          color: #94A3B8;
+          font-size: 14px;
+          line-height: 20px;
         }
         .cd-meta span {
           display: inline-flex;
           align-items: center;
-          gap: 8px;
+          gap: 10px;
         }
         .cd-meta img {
           width: 16px;
@@ -112,55 +127,78 @@ export default function CareerDetail({ job, onApply }) {
           flex-shrink: 0;
         }
         .cd-body {
-          padding: 48px 0 40px;
+          padding: 52px 0 40px;
           background: #FFFFFF;
         }
         .cd-content {
-          max-width: 820px;
+          max-width: 800px;
         }
         .cd-block {
-          margin-bottom: 36px;
+          margin-bottom: 52px;
         }
         .cd-block h2 {
-          margin: 0 0 14px;
-          font-size: 24px;
-          line-height: 32px;
-          font-weight: 600;
+          margin: 0 0 18px;
+          font-size: 20px;
+          line-height: 28px;
+          font-weight: 500;
           color: var(--heading);
         }
         .cd-block p,
         .cd-block li {
-          font-size: 16px;
-          line-height: 28px;
-          color: var(--body);
+          font-size: 15px;
+          line-height: 24px;
+          color: #475569;
         }
         .cd-block p {
           margin: 0;
         }
         .cd-block ul {
           margin: 0;
-          padding-left: 20px;
+          padding-left: 22px;
           display: flex;
           flex-direction: column;
-          gap: 10px;
+          gap: 0;
+        }
+        .cd-block li::marker {
+          color: #475569;
+          font-size: 0.8em;
         }
         .cd-actions {
           display: flex;
           flex-wrap: wrap;
           align-items: center;
-          gap: 20px;
-          padding-top: 8px;
+          gap: 24px;
+          padding-top: 0;
         }
         .cd-other {
           color: var(--primary);
-          font-size: 15px;
-          font-weight: 600;
+          font-size: 16px;
+          font-weight: 400;
           text-decoration: none;
+        }
+        .cd-other:hover {
+          text-decoration: underline;
+          text-underline-offset: 4px;
+        }
+        @media (max-width: 990px) {
+          .cd-grid {
+            grid-template-columns: 1fr;
+          }
+          .cd-grid > [aria-hidden="true"] {
+            display: none;
+          }
+          .cd-department {
+            margin-bottom: 12px;
+          }
+          .cd-hero {
+            padding-top: 150px;
+          }
         }
         @media (max-width: 768px) {
           .cd-hero h1 {
-            font-size: 34px;
-            line-height: 44px;
+            font-size: 38px;
+            line-height: 46px;
+            margin-bottom: 24px;
           }
         }
       `}</style>

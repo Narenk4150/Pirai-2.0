@@ -11,8 +11,11 @@ const GROWTH_VIDEO = '/images/careers/growth-hero.mp4';
 /** Final portrait card in the three-column layout */
 const FINAL_CARD = { width: 456, height: 598, radius: 40 };
 
-/** Initial hero — 1200 wide; height fits the visible viewport under the nav */
-const INITIAL_CARD = { width: 1200, radius: 36 };
+/**
+ * Initial hero — full-bleed: spans the whole window width (edge to edge,
+ * square corners); height fits the visible viewport under the nav.
+ */
+const INITIAL_CARD = { radius: 0 };
 const NAV_OFFSET = 64;
 /** Vertical inset so the hero sits inside the viewport (not edge-to-edge) */
 const VIEWPORT_INSET = 48;
@@ -68,16 +71,18 @@ export default function CareersGrowth() {
     const measure = () => {
       const stageRect = stage.getBoundingClientRect();
       const slotRect = slot.getBoundingClientRect();
-      const pinW = stageRect.width;
-
-      const initW = Math.min(INITIAL_CARD.width, Math.max(320, pinW - 48));
+      // The stage sits inside the centred .container; to fill the window
+      // width, start at the window's left edge (offset by the container's
+      // margin) and span the full viewport (excluding the scrollbar).
+      const viewportW = document.documentElement.clientWidth || window.innerWidth;
+      const initW = viewportW;
       const availableH = Math.max(420, window.innerHeight - NAV_OFFSET);
       const initH = Math.max(400, availableH - VIEWPORT_INSET * 2);
 
       const start = {
         width: initW,
         height: initH,
-        left: (pinW - initW) / 2,
+        left: -stageRect.left,
         top: VIEWPORT_INSET,
         borderRadius: INITIAL_CARD.radius,
       };
@@ -434,9 +439,10 @@ export default function CareersGrowth() {
         @media (min-width: 981px) {
           .growth-card-stack {
             position: absolute;
-            width: min(100%, ${INITIAL_CARD.width}px);
+            /* Starts full-bleed; GSAP sets the exact left/width on load. */
+            width: 100vw;
             height: calc(100vh - ${NAV_OFFSET + VIEWPORT_INSET * 2}px);
-            max-width: ${INITIAL_CARD.width}px;
+            max-width: none;
             z-index: 3;
           }
         }

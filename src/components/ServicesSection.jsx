@@ -123,7 +123,81 @@ export default function ServicesSection({ onSelectService, onExploreSolutions })
     });
   };
 
+  /*
+   * Scroll-driven mode (desktop): the card box sticks in the viewport while the
+   * track below it adds scroll distance; each step of that distance opens the
+   * next service. Once the last service has been shown the page carries on.
+   */
+  const trackRef = useRef(null);
+  const boxRef = useRef(null);
+  const [scrollDriven, setScrollDriven] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1101px) and (hover: hover) and (pointer: fine)');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setScrollDriven(mq.matches && !reduce.matches);
+    update();
+    mq.addEventListener('change', update);
+    reduce.addEventListener('change', update);
+    return () => {
+      mq.removeEventListener('change', update);
+      reduce.removeEventListener('change', update);
+    };
+  }, []);
+
+  const getStepScroll = (index) => {
+    const track = trackRef.current;
+    const box = boxRef.current;
+    if (!track || !box) return null;
+    const stickyTop = parseFloat(getComputedStyle(box).top) || 0;
+    const travel = track.offsetHeight - box.offsetHeight;
+    const trackTop = track.getBoundingClientRect().top + window.scrollY;
+    const step = travel / SERVICES_LIST.length;
+    return trackTop - stickyTop + step * index + step * 0.5;
+  };
+
+  useEffect(() => {
+    if (!scrollDriven) return undefined;
+    let frame = 0;
+    const sync = () => {
+      frame = 0;
+      const track = trackRef.current;
+      const box = boxRef.current;
+      if (!track || !box) return;
+      const stickyTop = parseFloat(getComputedStyle(box).top) || 0;
+      const travel = track.offsetHeight - box.offsetHeight;
+      if (travel <= 0) return;
+      const progress = (stickyTop - track.getBoundingClientRect().top) / travel;
+      const index = Math.min(
+        SERVICES_LIST.length - 1,
+        Math.max(0, Math.floor(progress * SERVICES_LIST.length))
+      );
+      const id = SERVICES_LIST[index].id;
+      setActiveServiceId((prev) => (prev === id ? prev : id));
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(sync);
+    };
+    sync();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [scrollDriven]);
+
   const activateService = (id) => {
+    if (scrollDriven) {
+      // Scroll to that service's step so scroll position and selection agree.
+      const index = SERVICES_LIST.findIndex((s) => s.id === id);
+      const y = getStepScroll(index);
+      if (y == null) return;
+      if (window.__piraiLenis) window.__piraiLenis.scrollTo(y, { duration: 0.9 });
+      else window.scrollTo({ top: y, behavior: 'smooth' });
+      return;
+    }
     if (id !== activeServiceId) setActiveServiceId(id);
   };
 
@@ -159,7 +233,17 @@ export default function ServicesSection({ onSelectService, onExploreSolutions })
           </div>
         </div>
 
-        <div className="services-outer-box" data-reveal data-reveal-y="28" data-reveal-duration="0.65">
+        <div
+          ref={trackRef}
+          className={`services-scroll-track${scrollDriven ? ' is-scroll-driven' : ''}`}
+        >
+        <div
+          ref={boxRef}
+          className="services-outer-box"
+          data-reveal
+          data-reveal-y="28"
+          data-reveal-duration="0.65"
+        >
           {/* LEFT PANEL — mirrors active service; hover does not change selection */}
           <div className="services-left-panel">
             <div className="numeral-viewport" aria-live="polite" aria-atomic="true">
@@ -237,7 +321,7 @@ export default function ServicesSection({ onSelectService, onExploreSolutions })
                     tabIndex={0}
                     className={`accordion-row ${isActive ? 'active' : ''}`}
                     onMouseEnter={() => {
-                      if (canHover) activateService(service.id);
+                      if (canHover && !scrollDriven) activateService(service.id);
                     }}
                     onFocus={() => activateService(service.id)}
                     onClick={() => activateService(service.id)}
@@ -273,9 +357,25 @@ export default function ServicesSection({ onSelectService, onExploreSolutions })
             </div>
           </div>
         </div>
+        {scrollDriven ? <div className="services-scroll-spacer" aria-hidden="true" /> : null}
+        </div>
       </div>
 
       <style>{`
+        /* Scroll-driven mode: the box sticks while the track's extra height
+           (about half a screen per service) steps through each card. */
+        .services-scroll-spacer {
+          height: ${SERVICES_LIST.length * 50}vh;
+        }
+        .services-scroll-track.is-scroll-driven .services-outer-box {
+          position: sticky;
+          top: max(16px, calc(50vh - 408px));
+        }
+        .services-scroll-track.is-scroll-driven .services-left-panel {
+          position: relative;
+          top: auto;
+        }
+
         .services-section-wrapper {
           padding: 80px 0;
           background-color: #FFFFFF;

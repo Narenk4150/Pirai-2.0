@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { HOMEPAGE_ASSETS } from '../data/homepageAssets';
 import { TESTIMONIALS } from '../data/testimonials';
 
@@ -37,7 +37,7 @@ export default function TestimonialsSection() {
 
         <div className="testimonial-wrapper" data-reveal data-reveal-y="28" data-reveal-duration="0.65">
           <button className="nav-arrow-btn left" onClick={handlePrev} aria-label="Previous">
-            <ArrowLeft size={18} strokeWidth={2} />
+            <ChevronLeft size={18} strokeWidth={2} />
           </button>
 
           <div className="testimonial-stage">
@@ -78,7 +78,7 @@ export default function TestimonialsSection() {
           </div>
 
           <button className="nav-arrow-btn right" onClick={handleNext} aria-label="Next">
-            <ArrowRight size={18} strokeWidth={2} />
+            <ChevronRight size={18} strokeWidth={2} />
           </button>
         </div>
 
@@ -113,17 +113,20 @@ export default function TestimonialsSection() {
 
         .testimonials-section .eyetray-badge {
           align-self: center;
-          margin-bottom: 14px;
+          margin-bottom: 18px;
+          border-color: #E2E8F0;
+          color: #334155;
+          background: #FFFFFF;
         }
 
         .testimonials-section .section-h2 {
           margin: 0 0 12px;
           font-family: 'Poppins', sans-serif;
-          font-size: 40px;
-          line-height: 50px;
-          font-weight: 600;
+          font-size: 44px;
+          line-height: 54px;
+          font-weight: 500;
           color: #0F172A;
-          letter-spacing: -0.02em;
+          letter-spacing: -0.01em;
         }
 
         .testimonials-section .blue-accent {
@@ -131,21 +134,21 @@ export default function TestimonialsSection() {
         }
 
         .testimonials-section .header-desc {
-          max-width: 520px;
+          max-width: 560px;
           margin: 0;
           font-family: 'Poppins', sans-serif;
-          color: #64748B;
-          font-size: 16px;
-          line-height: 26px;
+          color: #475569;
+          font-size: 15px;
+          line-height: 24px;
         }
 
         .testimonial-wrapper {
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 36px;
+          gap: 56px;
           position: relative;
-          max-width: 1060px;
+          max-width: 980px;
           margin: 0 auto;
         }
 
@@ -153,20 +156,20 @@ export default function TestimonialsSection() {
           position: relative;
           flex: 1;
           min-width: 0;
-          max-width: 880px;
+          max-width: 780px;
         }
 
-        /* Secondary pale grey-blue card — edges visible on both sides */
+        /* Secondary pale card behind — peeks out only at the left and right edges */
         .testimonial-card-back {
           position: absolute;
           top: 50%;
           left: 50%;
           z-index: 0;
-          width: calc(100% + 48px);
-          height: calc(100% + 32px);
+          width: calc(100% + 24px);
+          height: calc(100% - 40px);
           transform: translate(-50%, -50%);
-          background: #E9EDF3;
-          border-radius: 34px;
+          background: #EEF1F6;
+          border-radius: 28px;
           pointer-events: none;
         }
 
@@ -176,19 +179,17 @@ export default function TestimonialsSection() {
           display: flex;
           align-items: stretch;
           width: 100%;
-          background: #F5F7FA;
-          border: 1.5px solid #3488FF;
+          background: #F7F9FC;
+          border: 1px solid #6FA8FF;
           box-shadow:
-            0 0 0 1px rgba(52, 136, 255, 0.04),
-            0 0 32px rgba(52, 136, 255, 0.18),
-            0 14px 36px rgba(15, 23, 42, 0.05);
-          border-radius: 28px;
-          padding: 18px;
-          gap: 18px;
+            0 0 0 4px rgba(52, 136, 255, 0.06),
+            0 0 28px rgba(52, 136, 255, 0.16),
+            0 12px 32px rgba(15, 23, 42, 0.05);
+          border-radius: 26px;
+          padding: 14px;
+          gap: 14px;
           overflow: hidden;
-          min-height: 360px;
-          aspect-ratio: 2.45 / 1;
-          max-height: 380px;
+          min-height: 320px;
           box-sizing: border-box;
           animation: testimonialSlide 0.45s cubic-bezier(0.22, 1, 0.36, 1);
         }
@@ -205,9 +206,9 @@ export default function TestimonialsSection() {
         }
 
         .card-image-col {
-          width: 34%;
-          max-width: 292px;
-          min-width: 210px;
+          width: 33%;
+          max-width: 260px;
+          min-width: 200px;
           position: relative;
           border-radius: 18px;
           overflow: hidden;
@@ -271,7 +272,7 @@ export default function TestimonialsSection() {
           justify-content: space-between;
           background: #FFFFFF;
           border-radius: 18px;
-          padding: 28px 28px 22px;
+          padding: 24px 28px 20px;
           min-height: 100%;
           box-sizing: border-box;
         }
@@ -279,9 +280,9 @@ export default function TestimonialsSection() {
         .quote-text {
           margin: 0;
           font-family: 'Poppins', sans-serif;
-          font-size: 16px;
+          font-size: 15px;
           color: #1E293B;
-          line-height: 28px;
+          line-height: 25px;
           font-weight: 400;
         }
 
@@ -290,37 +291,37 @@ export default function TestimonialsSection() {
           align-items: flex-end;
           justify-content: space-between;
           gap: 16px;
-          padding-top: 20px;
-          border-top: 1px solid #E2E8F0;
-          margin-top: auto;
+          padding-top: 18px;
+          border-top: 1px solid #EEF1F5;
+          margin-top: 28px;
         }
 
         .author-name {
           font-family: 'Poppins', sans-serif;
-          font-size: 16px;
+          font-size: 15px;
           font-weight: 600;
           color: #0F172A;
-          line-height: 24px;
+          line-height: 22px;
         }
 
         .author-company {
-          margin-top: 2px;
+          margin-top: 4px;
           font-family: 'Poppins', sans-serif;
-          font-size: 14px;
+          font-size: 13px;
           line-height: 20px;
           font-style: italic;
-          color: #94A3B8;
+          color: #64748B;
         }
 
         .quote-icon-badge {
           flex-shrink: 0;
           line-height: 0;
           align-self: flex-end;
-          margin: 0 -4px -6px 0;
+          margin: 0 -2px -4px 0;
         }
 
         .quote-icon {
-          width: 84px;
+          width: 60px;
           height: auto;
           display: block;
         }
@@ -330,7 +331,7 @@ export default function TestimonialsSection() {
           height: 44px;
           border-radius: 50%;
           background: #FFFFFF;
-          border: 1.5px solid rgba(52, 136, 255, 0.4);
+          border: 1px solid #9CC2FF;
           color: #3488FF;
           display: flex;
           align-items: center;
@@ -380,8 +381,8 @@ export default function TestimonialsSection() {
             max-width: 100%;
           }
           .testimonial-card-back {
-            width: calc(100% + 36px);
-            height: calc(100% + 22px);
+            width: calc(100% + 20px);
+            height: calc(100% - 32px);
           }
           .testimonials-section .section-h2 {
             font-size: 36px;
@@ -442,9 +443,9 @@ export default function TestimonialsSection() {
             width: 64px;
           }
           .testimonial-card-back {
-            width: calc(100% + 24px);
-            height: calc(100% + 16px);
-            border-radius: 28px;
+            width: calc(100% + 16px);
+            height: calc(100% - 28px);
+            border-radius: 24px;
           }
           .testimonial-dots {
             margin-top: 28px;

@@ -7,13 +7,35 @@ export const PRODUCTS = [
     summary:
       'Simplify contract workflows with an intelligent approach to managing and working with business agreements.',
     heroTitle: 'Simplifying Legal Document Creation and Generation',
+    heroTitleLead: 'Simplifying Legal Document',
+    heroTitleAccent: 'Creation and Generation',
+    introTitle: 'Making Legal Document Creation Simpler',
+    introBody:
+      'Contract Genie provides a structured digital experience for preparing and generating legal documents. It aims to simplify document creation by bringing the process into one accessible workflow.',
+    challengeTitle: 'Simplifying Complex Legal Document Preparation',
+    exploreText: 'See the document creation workflow directly on the product platform.',
+    howTitle: 'From Document Selection to Generation',
+    capabilitiesTitle: 'Supporting a Simplified Document Creation Experience',
+    capabilityDetails: [
+      { title: 'Legal Document Templates', body: 'Start document preparation from structured legal templates tailored to common business needs.' },
+      { title: 'Guided Document Creation', body: 'Follow clear prompts to capture essential party, term, and agreement details accurately.' },
+      { title: 'Document Generation', body: 'Compile user-entered information directly into formatted, ready-to-review legal documents.' },
+      { title: 'Document Customization', body: 'Adjust document content and review sections within the editor before exporting.' },
+    ],
+    experienceTitle: 'A Clearer Way to Create Legal Documents',
+    impactTitle: 'Simplifying Everyday Document Workflows',
+    impactPoints: [
+      'Reduces repetitive document preparation.',
+      'Creates a more structured document creation process.',
+      'Makes document generation easier to access and follow.',
+    ],
     lead:
       'Create and generate professional legal documents and contracts through a streamlined digital experience that simplifies document preparation.',
     overviewTitle: 'A Structured Approach to Legal Document Generation',
     overview:
       'Contract Genie is designed to simplify how users create and generate legal documents through a guided digital experience. Rather than assembling agreements from disconnected files, teams select an appropriate template, supply structured inputs, and generate clean, formatted documents ready for review.',
     challenge:
-      'Legal and commercial teams often prepare agreements across scattered templates, emails, and local files — slowing reviews and creating inconsistent outputs.',
+      'Legal document preparation can involve repetitive drafting, manual information entry and time-consuming formatting. Creating documents consistently can become challenging when businesses handle different document requirements.',
     services: [
       'Legal Document Creation',
       'Document Generation',

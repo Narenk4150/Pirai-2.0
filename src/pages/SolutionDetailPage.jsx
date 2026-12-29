@@ -6,7 +6,6 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import DemoModal from '../components/DemoModal';
 import CTABanner from '../components/CTABanner';
-import EngineeringChallengeCTA from '../components/EngineeringChallengeCTA';
 import SolutionDetail from '../components/solutions/SolutionDetail';
 import { getSolutionById } from '../data/solutions';
 import { scrollToElement } from '../utils/scroll';
@@ -68,15 +67,10 @@ export default function SolutionDetailPage() {
             if (target) scrollToElement(target, { offset: -90 });
           }}
         />
-        {solution.id !== 'intelligent-automation' && (
-          <EngineeringChallengeCTA
-            onDiscussChallenge={() => setModalOpen(true)}
-            onExploreSolutions={() => navigate('/')}
-          />
-        )}
         <CTABanner
           onDiscussChallenge={() => setModalOpen(true)}
           onExploreSolutions={() => navigate('/')}
+          {...(solution.ctaBanner || {})}
         />
       </main>
 
