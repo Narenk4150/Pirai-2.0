@@ -1,6 +1,7 @@
 import React from 'react';
+import { DraftingCompass, Cpu } from 'lucide-react';
 import Button from './Button';
-import { HOMEPAGE_ASSETS } from '../data/homepageAssets';
+import { INDUSTRIES } from '../data/industries';
 
 // GREEN DOUBLE-CHECKMARK ICON FOR CHECKLIST ITEMS
 function DoubleCheckIcon({ size = 16, color = "#10B981" }) {
@@ -13,74 +14,31 @@ function DoubleCheckIcon({ size = 16, color = "#10B981" }) {
 }
 
 export default function IndustriesSection({ onSelectIndustry, onViewDetails }) {
-  // ROW 1: BFSI (358px width) & Healthcare (Fills remaining space)
-  const bfsiCard = {
-    id: 'bfsi',
-    title: 'BFSI',
-    icon: HOMEPAGE_ASSETS.industries.BFSI,
-    tags: 'Digital banking • Risk Management • Regulatory Compliance',
-    outcomes: [
-      'Faster regulatory compliance',
-      'Improved fraud detection',
-      'Better customer experience'
-    ]
-  };
+  // Cards come from the shared industries data (also used by the /industries page).
+  const LUCIDE_ICONS = { DraftingCompass, Cpu };
+  const toCard = (industry) => ({
+    id: industry.id,
+    title: industry.title,
+    icon: industry.icon,
+    Icon: industry.lucideIcon ? LUCIDE_ICONS[industry.lucideIcon] : null,
+    tags: industry.focusAreas.map((area) => area.title).join(' • '),
+    outcomes: industry.outcomes.map((outcome) => outcome.title),
+  });
+  const cards = Object.fromEntries(INDUSTRIES.map((industry) => [industry.id, toCard(industry)]));
 
-  const healthcareCard = {
-    id: 'healthcare',
-    title: 'Healthcare',
-    icon: HOMEPAGE_ASSETS.industries.Healthcare,
-    tags: 'Clinical Systems • Patient Analytics • Care Coordination • Operational Efficiency',
-    outcomes: [
-      'Unified patient operations',
-      'Faster clinical workflows',
-      'Better data accessibility',
-      'Improved patient outcomes'
-    ]
-  };
+  // ROW 1: BFSI (358px width) & Healthcare (Fills remaining space)
+  const bfsiCard = cards.bfsi;
+  const healthcareCard = cards.healthcare;
 
   // ROW 2: 3 CARDS (Telecom, Retail, Manufacturing)
-  const row2Cards = [
-    {
-      id: 'telecom',
-      title: 'Telecom',
-      icon: HOMEPAGE_ASSETS.industries.Telecom,
-      tags: 'Network Operations • Customer Analytics • Billing Systems • Service Automation',
-      outcomes: [
-        'Faster incident resolution',
-        'Improved network visibility',
-        'Reduced operational overhead',
-        'Better customer experience'
-      ]
-    },
-    {
-      id: 'retail',
-      title: 'Retail',
-      icon: HOMEPAGE_ASSETS.industries.Retail,
-      tags: 'Supply Chain • Demand Forecasting • Customer Intelligence • Omnichannel Commerce',
-      outcomes: [
-        'Optimized inventory',
-        'Higher demand accuracy',
-        'Improved customer engagement',
-        'Increased revenue'
-      ]
-    },
-    {
-      id: 'manufacturing',
-      title: 'Manufacturing',
-      icon: HOMEPAGE_ASSETS.industries.Manufacturing,
-      tags: 'Production Planning • Quality Management • Predictive Maintenance • Supply Chain',
-      outcomes: [
-        'Faster regulatory compliance',
-        'Improved fraud detection',
-        'Improved fraud detection',
-        'Better customer experience'
-      ]
-    }
-  ];
+  const row2Cards = [cards.telecom, cards.retail, cards.manufacturing];
+
+  // ROW 3: Engineering (fills remaining space) & High Technology (358px) — mirrors row 1
+  const engineeringCard = cards.engineering;
+  const highTechCard = cards['high-technology'];
 
   const renderCard = (card, customClass = '') => {
-    const { id, title, icon, tags, outcomes } = card;
+    const { id, title, icon, Icon, tags, outcomes } = card;
     return (
       <div 
         key={id} 
@@ -90,7 +48,11 @@ export default function IndustriesSection({ onSelectIndustry, onViewDetails }) {
       >
         {/* 1. Icon Box: 56x56px light blue (#EAF2FF) rounded-xl, solid #3488FF glyph inside */}
         <div className="bento-icon-box">
-          <img src={icon} alt="" width={26} height={26} />
+          {Icon ? (
+            <Icon size={26} color="#3488FF" strokeWidth={2} aria-hidden="true" />
+          ) : (
+            <img src={icon} alt="" width={26} height={26} />
+          )}
         </div>
 
         {/* 2. Title: H3, #0F172A, Bold */}
@@ -134,7 +96,7 @@ export default function IndustriesSection({ onSelectIndustry, onViewDetails }) {
               <span className="blue-accent">Operational Industries</span>
             </h2>
             <p className="header-sub-text">
-              Deep domain understanding across five enterprise verticals.
+              Deep domain understanding across seven enterprise verticals.
             </p>
           </div>
 
@@ -162,6 +124,12 @@ export default function IndustriesSection({ onSelectIndustry, onViewDetails }) {
           {/* ROW 2: 3 Cards (Equal width ~33.33% each) */}
           <div className="bento-row bento-row-2">
             {row2Cards.map((c) => renderCard(c))}
+          </div>
+
+          {/* ROW 3: Engineering (fills remaining space) & High Technology (358px) */}
+          <div className="bento-row bento-row-3">
+            {renderCard(engineeringCard, 'card-engineering')}
+            {renderCard(highTechCard, 'card-hightech')}
           </div>
 
         </div>
@@ -239,6 +207,11 @@ export default function IndustriesSection({ onSelectIndustry, onViewDetails }) {
         /* ROW 2: 3 Cards (Equal width ~33.33% each) */
         .bento-row-2 {
           grid-template-columns: 1fr 1fr 1fr;
+        }
+
+        /* ROW 3: mirrors row 1 — wide card first, 358px card second */
+        .bento-row-3 {
+          grid-template-columns: 1fr 358px;
         }
 
         /* BENTO CARD ANATOMY: White #FFFFFF card, 24px rounded */
@@ -343,7 +316,8 @@ export default function IndustriesSection({ onSelectIndustry, onViewDetails }) {
         /* RESPONSIVE BREAKPOINTS */
         @media (max-width: 1024px) {
           .bento-row-1,
-          .bento-row-2 {
+          .bento-row-2,
+          .bento-row-3 {
             grid-template-columns: 1fr;
           }
 

@@ -14,6 +14,7 @@ import ContactPage from './pages/ContactPage';
 import ProductsPage from './pages/ProductsPage';
 import ProductDetailPage from './pages/ProductDetailPage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
+import IndustriesPage from './pages/IndustriesPage';
 import SolutionDetailPage from './pages/SolutionDetailPage';
 import NotFoundPage from './pages/NotFoundPage';
 
@@ -35,6 +36,7 @@ export default function App() {
           <Route path="/products" element={<ProductsPage />} />
           <Route path="/products/:slug" element={<ProductDetailPage />} />
           <Route path="/solutions/:slug" element={<SolutionDetailPage />} />
+          <Route path="/industries" element={<IndustriesPage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

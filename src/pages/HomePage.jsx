@@ -88,8 +88,8 @@ export default function HomePage() {
           onSelectProduct={(product) => navigate(`/products/${product.id}`)}
         />
         <IndustriesSection
-          onSelectIndustry={(ind) => handleOpenDemo({ title: ind.name })}
-          onViewDetails={() => handleOpenDemo({ title: 'Industry Solutions' })}
+          onSelectIndustry={(ind) => navigate(`/industries#${ind.id}`)}
+          onViewDetails={() => navigate('/industries')}
         />
         <WhyUsSection onAboutUs={() => navigate('/about')} />
         <TestimonialsSection />
