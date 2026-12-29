@@ -1,4 +1,5 @@
 import React from 'react';
+import { DraftingCompass, Cpu } from 'lucide-react';
 import Button from './Button';
 import { HOMEPAGE_ASSETS } from '../data/homepageAssets';
 
@@ -18,11 +19,12 @@ export default function IndustriesSection({ onSelectIndustry, onViewDetails }) {
     id: 'bfsi',
     title: 'BFSI',
     icon: HOMEPAGE_ASSETS.industries.BFSI,
-    tags: 'Digital banking • Risk Management • Regulatory Compliance',
+    tags: 'Digital Banking • Risk Management • Regulatory Compliance',
     outcomes: [
       'Faster regulatory compliance',
       'Improved fraud detection',
-      'Better customer experience'
+      'Better customer experience',
+      'More efficient financial operations'
     ]
   };
 
@@ -35,7 +37,7 @@ export default function IndustriesSection({ onSelectIndustry, onViewDetails }) {
       'Unified patient operations',
       'Faster clinical workflows',
       'Better data accessibility',
-      'Improved patient outcomes'
+      'Improved patient experiences'
     ]
   };
 
@@ -59,10 +61,10 @@ export default function IndustriesSection({ onSelectIndustry, onViewDetails }) {
       icon: HOMEPAGE_ASSETS.industries.Retail,
       tags: 'Supply Chain • Demand Forecasting • Customer Intelligence • Omnichannel Commerce',
       outcomes: [
-        'Optimized inventory',
-        'Higher demand accuracy',
+        'Optimized inventory management',
+        'Better demand forecasting',
         'Improved customer engagement',
-        'Increased revenue'
+        'More efficient retail operations'
       ]
     },
     {
@@ -71,16 +73,43 @@ export default function IndustriesSection({ onSelectIndustry, onViewDetails }) {
       icon: HOMEPAGE_ASSETS.industries.Manufacturing,
       tags: 'Production Planning • Quality Management • Predictive Maintenance • Supply Chain',
       outcomes: [
-        'Faster regulatory compliance',
-        'Improved fraud detection',
-        'Improved fraud detection',
-        'Better customer experience'
+        'Improved production visibility',
+        'Better quality management',
+        'Reduced equipment downtime',
+        'More efficient supply chain operations'
       ]
     }
   ];
 
+  // ROW 3: Engineering (fills remaining space) & High Technology (358px) — mirrors row 1
+  const engineeringCard = {
+    id: 'engineering',
+    title: 'Engineering',
+    Icon: DraftingCompass,
+    tags: 'Engineering Systems • Project Collaboration • Cloud Infrastructure • Workflow Optimization',
+    outcomes: [
+      'Improved project coordination',
+      'Scalable engineering environments',
+      'Better resource utilization',
+      'Faster project execution'
+    ]
+  };
+
+  const highTechCard = {
+    id: 'high-technology',
+    title: 'High Technology',
+    Icon: Cpu,
+    tags: 'Digital Platforms • Cloud Engineering • Product Development • Data Analytics',
+    outcomes: [
+      'Faster product innovation',
+      'Improved platform scalability',
+      'Better customer insights',
+      'Streamlined digital operations'
+    ]
+  };
+
   const renderCard = (card, customClass = '') => {
-    const { id, title, icon, tags, outcomes } = card;
+    const { id, title, icon, Icon, tags, outcomes } = card;
     return (
       <div 
         key={id} 
@@ -90,7 +119,11 @@ export default function IndustriesSection({ onSelectIndustry, onViewDetails }) {
       >
         {/* 1. Icon Box: 56x56px light blue (#EAF2FF) rounded-xl, solid #3488FF glyph inside */}
         <div className="bento-icon-box">
-          <img src={icon} alt="" width={26} height={26} />
+          {Icon ? (
+            <Icon size={26} color="#3488FF" strokeWidth={2} aria-hidden="true" />
+          ) : (
+            <img src={icon} alt="" width={26} height={26} />
+          )}
         </div>
 
         {/* 2. Title: H3, #0F172A, Bold */}
@@ -134,7 +167,7 @@ export default function IndustriesSection({ onSelectIndustry, onViewDetails }) {
               <span className="blue-accent">Operational Industries</span>
             </h2>
             <p className="header-sub-text">
-              Deep domain understanding across five enterprise verticals.
+              Deep domain understanding across seven enterprise verticals.
             </p>
           </div>
 
@@ -162,6 +195,12 @@ export default function IndustriesSection({ onSelectIndustry, onViewDetails }) {
           {/* ROW 2: 3 Cards (Equal width ~33.33% each) */}
           <div className="bento-row bento-row-2">
             {row2Cards.map((c) => renderCard(c))}
+          </div>
+
+          {/* ROW 3: Engineering (fills remaining space) & High Technology (358px) */}
+          <div className="bento-row bento-row-3">
+            {renderCard(engineeringCard, 'card-engineering')}
+            {renderCard(highTechCard, 'card-hightech')}
           </div>
 
         </div>
@@ -239,6 +278,11 @@ export default function IndustriesSection({ onSelectIndustry, onViewDetails }) {
         /* ROW 2: 3 Cards (Equal width ~33.33% each) */
         .bento-row-2 {
           grid-template-columns: 1fr 1fr 1fr;
+        }
+
+        /* ROW 3: mirrors row 1 — wide card first, 358px card second */
+        .bento-row-3 {
+          grid-template-columns: 1fr 358px;
         }
 
         /* BENTO CARD ANATOMY: White #FFFFFF card, 24px rounded */
@@ -343,7 +387,8 @@ export default function IndustriesSection({ onSelectIndustry, onViewDetails }) {
         /* RESPONSIVE BREAKPOINTS */
         @media (max-width: 1024px) {
           .bento-row-1,
-          .bento-row-2 {
+          .bento-row-2,
+          .bento-row-3 {
             grid-template-columns: 1fr;
           }
 

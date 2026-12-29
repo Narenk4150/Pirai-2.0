@@ -167,7 +167,9 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
           'Healthcare',
           'Telecom',
           'Retail',
-          'Manufacturing'
+          'Manufacturing',
+          'Engineering',
+          'High Technology'
         ]
       },
       valProp: "Pirai Builds Intelligent Products And Automation Platforms That Drive Digital Transformation Across Highly Regulated, Operational Industries."
