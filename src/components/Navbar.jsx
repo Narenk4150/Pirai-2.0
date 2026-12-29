@@ -4,6 +4,7 @@ import { X, Menu } from 'lucide-react';
 import Button from './Button';
 import { getSolutionIdFromLabel } from '../data/solutions';
 import { BLOG_POSTS } from '../data/blog';
+import { getIndustryIdFromLabel } from '../data/industries';
 
 const PAGE_ROUTES = {
   home: '/',
@@ -19,6 +20,7 @@ const PAGE_ROUTES = {
   contact: '/contact',
   products: '/products',
   privacy: '/privacy',
+  industries: '/industries',
   'intelligent-automation': '/solutions/intelligent-automation',
   'enterprise-solutions': '/solutions/enterprise-solutions',
   'cloud-platforms': '/solutions/cloud-platforms',
@@ -485,7 +487,14 @@ export default function Navbar({ onRequestDemo, onNavigate }) {
                           handleLinkClick(companyLinkTargets[name] || 'about');
                           return;
                         }
-                        handleLinkClick(activeDropdown === 'products' ? 'products' : 'industries');
+                        if (activeDropdown === 'products') {
+                          handleLinkClick('products');
+                          return;
+                        }
+                        const industryId = getIndustryIdFromLabel(name);
+                        setActiveDropdown(null);
+                        setMobileMenuOpen(false);
+                        navigate(industryId ? `/industries#${industryId}` : '/industries');
                       }}
                     >
                       {name}

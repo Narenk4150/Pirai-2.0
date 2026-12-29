@@ -16,6 +16,7 @@ const PAGE_ROUTES = {
   contact: '/contact',
   products: '/products',
   privacy: '/privacy',
+  industries: '/industries',
 };
 
 export default function Footer({ onNavigate }) {
@@ -154,6 +155,7 @@ export default function Footer({ onNavigate }) {
             <div className="sitemap-col">
               <div className="col-title">Company</div>
               <ul className="col-links">
+                <li><span onClick={() => handleNavigate('industries')}>Industries</span></li>
                 <li><span onClick={() => handleNavigate('casestudies')}>Case Studies</span></li>
                 <li><span onClick={() => handleNavigate('blog')}>Insights</span></li>
                 <li><span onClick={() => handleNavigate('about')}>About Us</span></li>

@@ -1,7 +1,7 @@
 import React from 'react';
 import { DraftingCompass, Cpu } from 'lucide-react';
 import Button from './Button';
-import { HOMEPAGE_ASSETS } from '../data/homepageAssets';
+import { INDUSTRIES } from '../data/industries';
 
 // GREEN DOUBLE-CHECKMARK ICON FOR CHECKLIST ITEMS
 function DoubleCheckIcon({ size = 16, color = "#10B981" }) {
@@ -14,99 +14,28 @@ function DoubleCheckIcon({ size = 16, color = "#10B981" }) {
 }
 
 export default function IndustriesSection({ onSelectIndustry, onViewDetails }) {
-  // ROW 1: BFSI (358px width) & Healthcare (Fills remaining space)
-  const bfsiCard = {
-    id: 'bfsi',
-    title: 'BFSI',
-    icon: HOMEPAGE_ASSETS.industries.BFSI,
-    tags: 'Digital Banking • Risk Management • Regulatory Compliance',
-    outcomes: [
-      'Faster regulatory compliance',
-      'Improved fraud detection',
-      'Better customer experience',
-      'More efficient financial operations'
-    ]
-  };
+  // Cards come from the shared industries data (also used by the /industries page).
+  const LUCIDE_ICONS = { DraftingCompass, Cpu };
+  const toCard = (industry) => ({
+    id: industry.id,
+    title: industry.title,
+    icon: industry.icon,
+    Icon: industry.lucideIcon ? LUCIDE_ICONS[industry.lucideIcon] : null,
+    tags: industry.focusAreas.map((area) => area.title).join(' • '),
+    outcomes: industry.outcomes.map((outcome) => outcome.title),
+  });
+  const cards = Object.fromEntries(INDUSTRIES.map((industry) => [industry.id, toCard(industry)]));
 
-  const healthcareCard = {
-    id: 'healthcare',
-    title: 'Healthcare',
-    icon: HOMEPAGE_ASSETS.industries.Healthcare,
-    tags: 'Clinical Systems • Patient Analytics • Care Coordination • Operational Efficiency',
-    outcomes: [
-      'Unified patient operations',
-      'Faster clinical workflows',
-      'Better data accessibility',
-      'Improved patient experiences'
-    ]
-  };
+  // ROW 1: BFSI (358px width) & Healthcare (Fills remaining space)
+  const bfsiCard = cards.bfsi;
+  const healthcareCard = cards.healthcare;
 
   // ROW 2: 3 CARDS (Telecom, Retail, Manufacturing)
-  const row2Cards = [
-    {
-      id: 'telecom',
-      title: 'Telecom',
-      icon: HOMEPAGE_ASSETS.industries.Telecom,
-      tags: 'Network Operations • Customer Analytics • Billing Systems • Service Automation',
-      outcomes: [
-        'Faster incident resolution',
-        'Improved network visibility',
-        'Reduced operational overhead',
-        'Better customer experience'
-      ]
-    },
-    {
-      id: 'retail',
-      title: 'Retail',
-      icon: HOMEPAGE_ASSETS.industries.Retail,
-      tags: 'Supply Chain • Demand Forecasting • Customer Intelligence • Omnichannel Commerce',
-      outcomes: [
-        'Optimized inventory management',
-        'Better demand forecasting',
-        'Improved customer engagement',
-        'More efficient retail operations'
-      ]
-    },
-    {
-      id: 'manufacturing',
-      title: 'Manufacturing',
-      icon: HOMEPAGE_ASSETS.industries.Manufacturing,
-      tags: 'Production Planning • Quality Management • Predictive Maintenance • Supply Chain',
-      outcomes: [
-        'Improved production visibility',
-        'Better quality management',
-        'Reduced equipment downtime',
-        'More efficient supply chain operations'
-      ]
-    }
-  ];
+  const row2Cards = [cards.telecom, cards.retail, cards.manufacturing];
 
   // ROW 3: Engineering (fills remaining space) & High Technology (358px) — mirrors row 1
-  const engineeringCard = {
-    id: 'engineering',
-    title: 'Engineering',
-    Icon: DraftingCompass,
-    tags: 'Engineering Systems • Project Collaboration • Cloud Infrastructure • Workflow Optimization',
-    outcomes: [
-      'Improved project coordination',
-      'Scalable engineering environments',
-      'Better resource utilization',
-      'Faster project execution'
-    ]
-  };
-
-  const highTechCard = {
-    id: 'high-technology',
-    title: 'High Technology',
-    Icon: Cpu,
-    tags: 'Digital Platforms • Cloud Engineering • Product Development • Data Analytics',
-    outcomes: [
-      'Faster product innovation',
-      'Improved platform scalability',
-      'Better customer insights',
-      'Streamlined digital operations'
-    ]
-  };
+  const engineeringCard = cards.engineering;
+  const highTechCard = cards['high-technology'];
 
   const renderCard = (card, customClass = '') => {
     const { id, title, icon, Icon, tags, outcomes } = card;
